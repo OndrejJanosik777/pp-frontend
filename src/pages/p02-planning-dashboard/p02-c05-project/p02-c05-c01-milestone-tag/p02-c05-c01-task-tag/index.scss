@@ -31,22 +31,20 @@
         }
     }
 
-    .p02-c05-c01-context-task-container {
+    @at-root .p02-c05-c01-context-task-container {
+        font: 10px Helvetica, sans-serif;
         padding-inline-start: 0;
         
         // padding: 0.1rem 0.4rem;
-        position: absolute;
         height: fit-content;
         // width: 100%;
         // left: -80px;
-        top: 5px;
-        width: 80px;
+        width: 86px;
         line-height: normal;
         list-style-type: none;
         background-color: rgb(153, 153, 173);
         border: 1px solid rgb(0, 0, 0);
         border-radius: 3px;
-        z-index: 30;
         padding: 2px 2px;
 
         .p02-c05-c01-context-task-item {

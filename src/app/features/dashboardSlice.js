@@ -16,6 +16,7 @@ export const dashboardSlice = createSlice({
         showModal_manageDocuments: false,     // toogle modal window
         showModal_manageTaskTypes: false,
         showModal_manageMilestones: false,
+        editingMilestoneId: null,
         showModal_manageMonuments: false,
         showModal_manageProjectTasks: false,
         documents: [],
@@ -61,7 +62,13 @@ export const dashboardSlice = createSlice({
         set_showModal_manageTaskTypes: (state, action) => {
             state.showModal_manageTaskTypes = action.payload;
         },
+        openMilestoneEditor: (state, action) => {
+            state.activeProject = action.payload.project;
+            state.editingMilestoneId = action.payload.milestoneId;
+            state.showModal_manageMilestones = true;
+        },
         set_showModal_manageMilestones: (state, action) => {
+            state.editingMilestoneId = null;
             state.showModal_manageMilestones = action.payload;
         },
         set_showModal_manageMonuments: (state, action) => {
@@ -89,6 +96,7 @@ export const {
     set_showModal_manageProjects,
     set_showModal_manageMilestoneTypes,
     set_showModal_manageTaskTypes,
+    openMilestoneEditor,
     set_showModal_manageMilestones,
     set_showModal_manageMonuments,
     set_showModal_manageProjectTasks,

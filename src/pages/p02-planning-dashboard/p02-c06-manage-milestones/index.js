@@ -25,6 +25,7 @@ const P02_C06_MANAGE_MILESTONES = (props) => {
     const userPermissions = useSelector(state => state.api.userProfile.groups);
     const baseUrl = useSelector(state => state.api.baseUrl);
     const milestoneTypes = useSelector(state => state.api.milestoneTypes);
+    const editingMilestoneId = useSelector(state => state.dashboard.editingMilestoneId);
     const activeProject = useSelector(state => state.dashboard.activeProject);
     // 
     const [token, setToken] = useState("Bearer " + localStorage.getItem('PP-token'));
@@ -86,6 +87,8 @@ const P02_C06_MANAGE_MILESTONES = (props) => {
         console.log('updatedMilestones: ', extractedMilestones);
 
         set_milestones_localStateFormat([...extractedMilestones]);
+        const selected = extractedMilestones.find(item => item.milestone_id === editingMilestoneId);
+        if (selected) switchToUpdateMode(selected);
     }, []);
     
     const showState = () => {
@@ -255,10 +258,8 @@ const P02_C06_MANAGE_MILESTONES = (props) => {
         document.getElementById('comment').value = item.milestone_comment;
         document.getElementById('date').value = item.milestone_date;
 
-        let firstElem = document.getElementById(`default-milestonetype`);
-
-        firstElem.innerHTML = `${item.milestone_type.short_name} : ${item.milestone_type.name}`;
-        firstElem.value = `${item.milestone_type.short_name} : ${item.milestone_type.name}`;
+        document.getElementById('milestone_item_type').value =
+            item.milestone_type.short_name + ' : ' + item.milestone_type.name;
 
         set_updateMode(true);
 
@@ -274,23 +275,11 @@ const P02_C06_MANAGE_MILESTONES = (props) => {
         const milestone_item_type = document.getElementById('milestone_item_type').value;
         const date = document.getElementById('date').value;
         const comment = document.getElementById('comment').value;
-        const tasks = milestoneItem.tasks;
-
-        // 
-
-        const milestoneTypeIndex = milestoneTypes.findIndex(elem => `${elem.short_name} : ${elem.name}` === milestone_item_type)
-        const milestoneIndex = milestones_localStateFormat.findIndex(elem => elem.id === milestoneItem.milestone_id)
-
-        // 
-
+        const milestoneTypeIndex = milestoneTypes.findIndex(elem => elem.short_name + ' : ' + elem.name === milestone_item_type);
+        if (!name || milestoneTypeIndex < 0 || !date || !comment || !activeProject.id) {
+            return alert('missing input');
+        }
         set_showSpinner_CreateUpdateItem(true);
-
-        if (name === "") return alert('missing input');
-        if (milestoneTypes[milestoneTypeIndex].id === "") return alert('missing input');
-        if (date === "") return alert('missing input');
-        if (comment === "") return alert('missing input');
-        if (tasks === "") return alert('missing input');
-        if (activeProject.id === "") return alert('missing input');
 
         // 1 - 
         axios({
@@ -334,7 +323,7 @@ const P02_C06_MANAGE_MILESTONES = (props) => {
                 milestone_item_type: {...milestoneTypes[milestoneTypeIndex]},
                 date: date,
                 comment: comment,
-                color: updated_milestones_reduxFormat[index_reduxStoreFormat].color,
+                color: milestoneTypes[milestoneTypeIndex].color,
                 tasks: [...updated_milestones_reduxFormat[index_reduxStoreFormat].tasks]
             }
 
@@ -506,7 +495,7 @@ const P02_C06_MANAGE_MILESTONES = (props) => {
                                 <option value="" id='default-milestonetype'>--Please choose an option--</option>
                                 {milestoneTypes.map((item) => {
                                     return <option 
-                                        key={Math.random() * 100000} 
+                                        key={item.id}
                                         id={`${item.short_name} : ${item.name}`} 
                                         value={`${item.short_name} : ${item.name}`}
                                         // onClick={() => console.log('option clicked.. ')}

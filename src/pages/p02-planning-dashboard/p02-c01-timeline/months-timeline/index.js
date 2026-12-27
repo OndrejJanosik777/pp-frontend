@@ -1,5 +1,5 @@
 import React, { Component } from 'react';
-import { useState, useEffect } from 'react';
+import { useState, useLayoutEffect } from 'react';
 import MonthCell from './monthCell';
 import moment from 'moment';
 
@@ -9,7 +9,7 @@ const MonthTimeLine = (props) => {
     const [intervals, setIntervals] = useState('')
     const [paddingLeft, setPaddingLeft] = useState(0);
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         let startingMonth = props.startDate.format('M');
         let endingMonth = props.endDate.format('M');
         let normalizedEndDate = props.endDate.format('YYYY-MM');
@@ -71,8 +71,8 @@ const MonthTimeLine = (props) => {
     }
 
     return (<div style={monthTimeLineStyle}>
-        {months.map((month) => {
-            return <MonthCell key={Math.random() * 100000} label={month} />
+        {months.map((month, index) => {
+            return <MonthCell key={index} label={month} />
         })}
     </div>);
 }

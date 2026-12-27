@@ -1,1 +1,7 @@
-.timeline {}
+.p02-timeline-pan {
+    cursor: grab;
+    user-select: none;
+    touch-action: pan-y pinch-zoom;
+
+    &.p02-panning { cursor: grabbing; }
+}

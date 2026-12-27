@@ -1,4 +1,5 @@
-import React, { Component, useCallback, useRef } from 'react';
+import ContextMenu from './ContextMenu';
+import React from 'react';
 import { useState, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import axios from 'axios';
@@ -17,184 +18,56 @@ const P02_C05_C01_MILESTONE_TAG = (props) => {
     const userPermissions = useSelector(state => state.api.userProfile.groups);
 
     const [token, set_token] = useState("Bearer " + localStorage.getItem('PP-token'));
-    const [dateOffset, set_dateOffset] = useState(useSelector(state => state.dashboard.dateOffset));
+    const dateOffset = useSelector(state => state.dashboard.dateOffset);
     // const [loaded, setLoaded] = useState([]);
     // distance from beginning of left center edge to milestone in px
-    const [leftOffset_milestone, set_leftOffset_milestone] = useState(0);  
+    const milestone_item = props.milestone_item;
+    const tasks = milestone_item.tasks;
+    const daysFromToday = React.useMemo(() =>
+        moment(milestone_item.date).startOf('day').diff(moment().startOf('day'), 'days'),
+        [milestone_item.date]);
+    const initialLeftOffset = (daysFromToday - dateOffset) * 16;
+    const [dragOffset, setDragOffset] = useState(null);
+    const leftOffset_milestone = initialLeftOffset + (dragOffset ?? 0);
+    const milestoneTag_visibility = leftOffset_milestone >= -16;
     // relative offset vs. milestone item per task   
-    const [leftOffsetTasks, set_leftOffsetTasks] = useState([]);        
     // used to calculate delta-days    
-    const [initialLeftOffset, set_initialLeftOffset] = useState(0);         
     const [milestoneIsMoving, set_milestoneIsMoving] = useState(false);     
-    const [milestoneTag_visibility, set_milestoneTag_visibility] = useState(false);
-    const [contextMenu_visibility, set_contextMenu_visibility] = useState(false);
-    const [tasks, set_tasks] = useState([]);
+    const [menuPosition, setMenuPosition] = useState(null);
     const [tasksDisplayed, set_tasksDisplayed] = useState(true);
-    const [milestone_item, set_milestone_item] = useState({
-        tasks: []
-    })
-    const [contextMenuClickedEvent, set_contextMenuClickedEvent] = useState({ clientX: 0, clientY: 0});
 
     const showState = () => {
         console.log('props: ', props);
         console.log('tasks: ', tasks);
         console.log('leftOffsetMilestone: ', leftOffset_milestone);
-        console.log('leftOffsetTasks: ', leftOffsetTasks);
     }
 
-    useEffect(() => {
-        if (props.milestone_item.tasks !== undefined) {
-            let newTasks = [...props.milestone_item.tasks];
-
-            
-            newTasks.sort((a, b) => {
-                return moment(a.task_deadline) - moment(b.task_deadline);
-            });
-            
-            set_tasks([...newTasks]);
-        }
-
-        set_milestone_item(props.milestone_item);
-        // fetchTasks(id);
-    }, [])
+    React.useLayoutEffect(() => {
+        setDragOffset(null);
+    }, [milestone_item.date]);
 
     useEffect(() => {
-        let date_now = moment().add(dateOffset, 'days');
-        let eventDate = moment(props.milestone_item.date);
-        let difference = eventDate.diff(date_now, "days");
-        // console.log('difference: ', difference);
+        if (!milestoneIsMoving) return;
+        const move = event => {
+            const timelineX = event.clientX - 10 - (50 + 8 * 16);
+            setDragOffset(timelineX - initialLeftOffset);
+        };
+        window.addEventListener('mousemove', move);
+        return () => window.removeEventListener('mousemove', move);
+    }, [milestoneIsMoving, initialLeftOffset]);
 
-        if (date_now.year() <= eventDate.year() && date_now.dayOfYear() < eventDate.dayOfYear()) {
-            difference = difference + 1;
-        }
-
-        if (difference >= -1) {
-            set_milestoneTag_visibility(true);
-            set_initialLeftOffset(difference * 16);
-        }
-
-        set_leftOffset_milestone(difference * 16);
-
-    }, [dateOffset]);
-
-    const handleMilestoneTagMove = useRef((event) => {
-        // let newLeftOffset = event.clientX - 9 * 16;
-        // let newLeftOffset = event.clientX - 22 * 10;
-        let newLeftOffset = event.clientX - 10 - (50 + 8*16); // 50 + 8*16 => distance screen left edge to beginning project center section
-        // console.log("event.clientX: ", event.clientX);
-        // console.log("startingX: ", startingX);
-        // console.log("leftOffset: ", leftOffset);
-        // console.log("newLeftOffset: ", newLeftOffset);
-        // console.log('event.clientX: ', event.clientX);
-        // console.log('leftOffset: ', leftOffset);
-        // console.log('deltaTag: ', deltaTag);
-        // console.log('deltaStart: ', deltaStart);
-        // console.log('newLeftOffset: ', newLeftOffset);
-
-        set_leftOffset_milestone(newLeftOffset);
-        // setLeftOffset(16);
-    })
-
-    useEffect(() => {
+    const mouseOverMilestoneClicked = () => {
         if (milestoneIsMoving) {
-            // console.log('listener is active ...');
-
-            window.addEventListener('mousemove', handleMilestoneTagMove.current);
+            const deltaDays = Math.trunc(dragOffset / 16);
+            setDragOffset(deltaDays ? deltaDays * 16 : null);
+            if (deltaDays) updateMilestoneItemDeadlineWithTasks(deltaDays);
         }
-        else {
-            // console.log('listener is not active ...');
-
-            window.removeEventListener('mousemove', handleMilestoneTagMove.current);
-
-            // update date in dashboard component
-            let deltaDays = parseInt((leftOffset_milestone - initialLeftOffset) / 16);
-            // console.log('deltaDays: ', deltaDays) // second day from dateOffset
-
-            if (deltaDays !== 0) {
-                // console.log('delta is not zero', deltaDays);
-
-                let taskToUpdate = [];
-
-                tasks.map((task) => {
-                    taskToUpdate.push(task.task_id);
-                })
-
-                updateMilestoneItemDeadlineWithTasks(deltaDays);
-
-                // console.log('')
-            }
-        }
-    }, [milestoneIsMoving])
-
-    const fetchTasks = (id) => {
-        axios({
-            method: 'get',
-            url: baseUrl + '/company/get-tasks/?milestone_id=' + id,
-            headers: {
-                "Authorization": token
-            }
-        })
-        .then((response => {
-            // console.log('milestone deadline updated in database: ', response.data);
-            let newTasks = [...response.data];
-
-            newTasks.sort((a, b) => {
-                return moment(a.task_deadline) - moment(b.task_deadline);
-            });
-
-            let newleftOffsetTasks = [];
-            let milestoneDeadline = moment(props.milestone_item.date);
-
-            newTasks.map((newTask, index) => {
-                let taskDeadline = moment(newTask.task_deadline);
-                let difference = taskDeadline.diff(milestoneDeadline, "days");
-                let taskWidth = Math.ceil(newTask.task_estimated_hours / 8);
-
-                newleftOffsetTasks.push(`${leftOffset_milestone + (difference - taskWidth) * 16}px`);
-            });
-
-            set_tasks([...newTasks]);
-            set_leftOffsetTasks([...newleftOffsetTasks]);
-        }))
-        .catch((error) => {
-            console.log("error: ", error);
-
-            let message = error.message + "\n" + error.response.data;
-
-            alert(message);
-        });
-    }
-
-    const mouseOverMilestoneClicked = (event) => {
-        // console.log('mouse clicked: ');
-        // console.log('leftOffset: ', leftOffset);
-        // console.log('originalLeftOffset: ', originalLeftOffset);
-        // console.log('event.clientX: ', event.clientX);
-        // console.log('document.getElementById: ', document.getElementById('milestone-tag'));
-       
-        // let bounds = event.target.getBoundingClientRect();
-        // console.log('bounds: ', bounds.left);
-        // console.log('deltaTag: ', event.clientX - bounds.left);
-        // console.log('deltaStart: ', bounds.left - leftOffset);
-
-        // set_deltaTag(event.clientX - bounds.left);
-        // set_deltaStart(bounds.left - leftOffset);
         set_milestoneIsMoving(!milestoneIsMoving);
     }
 
     const contextMenuClicked = (event) => {
         event.preventDefault();
-        console.log('event.clientX: ', event.clientX);
-        console.log('event.clientY: ', event.clientY);
-        let projectElement = document.getElementById(props.projectId);
-        console.log('projectElement.getBoundingClientRect().left: ', projectElement.getBoundingClientRect().left);
-        console.log('projectElement.getBoundingClientRect().top: ', projectElement.getBoundingClientRect().top);
-
-        // setMouseX(event.clientX);
-        // setMouseY(event.clientY);
-        set_contextMenuClickedEvent(event);
-        set_contextMenu_visibility(!contextMenu_visibility);
-        // console.log(`context menu clicked: ${event.clientX} ${event.clientY}`);
+        setMenuPosition({ x: event.clientX, y: event.clientY });
     }
 
     const updateMilestoneItemDeadlineWithTasks = (deltaDays) => {
@@ -217,6 +90,7 @@ const P02_C05_C01_MILESTONE_TAG = (props) => {
             }
         })
         .then((response => {
+            if (!props.milestone_item.tasks.length) dispatch(apiActions.fetch_projects());
             props.milestone_item.tasks.map((task, index) => {
                 updateTasks(deltaDays, task);
 
@@ -224,6 +98,7 @@ const P02_C05_C01_MILESTONE_TAG = (props) => {
             });
         }))
         .catch((error) => {
+            setDragOffset(null);
             console.log("error: ", error);
 
             let message = error.message + "\n" + error.response.data;
@@ -266,15 +141,6 @@ const P02_C05_C01_MILESTONE_TAG = (props) => {
         });
     }
 
-    const ContextMenuStyle = {
-        position: 'absolute',
-        // marginLeft: `${leftOffset_milestone}px`,
-        // marginTop: `${-25 - 10 * milestone_item.tasks.length}px`,
-        // marginLeft: `${contextMenuClickedEvent.clientX - document.getElementById(props.projectId).getBoundingClientRect().left}px`,
-        marginLeft: '0px',
-        marginTop: '0px',
-        zIndex: `15`,
-    }
 
     const TaskNumberCircle = {
         position: 'absolute',
@@ -308,6 +174,7 @@ const P02_C05_C01_MILESTONE_TAG = (props) => {
                 className='p02-c05-c01-milestone-tag' 
                 style={{height: `${tasks.length * 10 + 23}px`}} 
                 id='milestone-tag'
+                {...props.taskDrag.target(props.milestone_item.id, props.project)}
                 // onContextMenu={(e) => contextMenuClicked(e)}
             >
         {/* LINE */}
@@ -348,66 +215,58 @@ const P02_C05_C01_MILESTONE_TAG = (props) => {
             <div style={{ height: `${30 + 10 * milestone_item.tasks.length}px` }}></div>
         }
          {/*CONTEXT MENU */}
-        {contextMenu_visibility ?
-            <div 
-                style={ContextMenuStyle}
-            >
-                <ul 
-                    className='p02-c05-c01-context-container' 
-                    onMouseLeave={() => set_contextMenu_visibility(!contextMenu_visibility)}
+        {menuPosition && <ContextMenu position={menuPosition} setPosition={setMenuPosition}
+            className="p02-c05-c01-context-container">
+            { userPermissions.findIndex(elem => elem.name === "all_permissions" || elem.name === "edit_milestone_item" ) !== -1 ?
+                <li className='p02-c05-c01-context-item'>
+                    <span
+                        className="p02-c05-c01-badge"
+                        onClick={() => dispatch(dashboardActions.openMilestoneEditor({
+                            project: props.project,
+                            milestoneId: props.milestone_item.id
+                        }))}
+                    >
+                        Edit Milestone
+                    </span>
+                </li> :
+                <div></div>
+            }
+            { userPermissions.findIndex(elem => elem.name === "all_permissions" || elem.name === "delete_milestone_item" ) !== -1 ?
+                <li className='p02-c05-c01-context-item'>
+                    <span
+                        className="p02-c05-c01-badge"
+                        // onClick={() => props.deleteMilestoneItem(props.project, props.milestone_item)}
+                    >
+                        Delete Milestone
+                    </span>
+                </li> :
+                <div></div>
+            }
+            <li className='p02-c05-c01-context-item'>
+                <span
+                    className="p02-c05-c01-badge"
+                    onClick={() => {
+                        props.set_activeProject(props.project)
+                        props.set_activeMilestoneItem(props.milestone_item)
+                        // props.set_manageMilestoneTasks_modalToogle(true)
+                        dispatch(dashboardActions.set_activeProject({...props.project}))
+                        dispatch(dashboardActions.set_activeMilestone({...props.milestone_item}))
+                        dispatch(dashboardActions.set_activeTask({undefined}))
+                        dispatch(dashboardActions.set_showModal_manageTasks(true))
+                    }}
+                    >
+                        Manage Tasks
+                </span>
+            </li>
+            <li className='p02-c05-c01-context-item'>
+                <span
+                    className="p02-c05-c01-badge"
+                    onClick={() => set_tasksDisplayed(!tasksDisplayed)}
                 >
-                    { userPermissions.findIndex(elem => elem.name === "all_permissions" || elem.name === "edit_milestone_item" ) !== -1 ?
-                        <li className='p02-c05-c01-context-item'>
-                            <span
-                                className="p02-c05-c01-badge"
-                                // onClick={() => props.updateMilestoneItem(props.project, props.milestone_item)}
-                                // onClick={() => props.set_manageMilestones_modalToogle(true)}
-                            >
-                                Edit Milestone
-                            </span>
-                        </li> :
-                        <div></div>
-                    }
-                    { userPermissions.findIndex(elem => elem.name === "all_permissions" || elem.name === "delete_milestone_item" ) !== -1 ?
-                        <li className='p02-c05-c01-context-item'>
-                            <span
-                                className="p02-c05-c01-badge"
-                                // onClick={() => props.deleteMilestoneItem(props.project, props.milestone_item)}
-                            >
-                                Delete Milestone
-                            </span>
-                        </li> :
-                        <div></div>
-                    }
-                    <li className='p02-c05-c01-context-item'>
-                        <span
-                            className="p02-c05-c01-badge"
-                            onClick={() => {
-                                props.set_activeProject(props.project)
-                                props.set_activeMilestoneItem(props.milestone_item)
-                                // props.set_manageMilestoneTasks_modalToogle(true)
-                                dispatch(dashboardActions.set_activeProject({...props.project}))
-                                dispatch(dashboardActions.set_activeMilestone({...props.milestone_item}))
-                                dispatch(dashboardActions.set_activeTask({undefined}))
-                                dispatch(dashboardActions.set_showModal_manageTasks(true))
-                            }}
-                            >
-                                Manage Tasks
-                        </span>
-                    </li>
-                    <li className='p02-c05-c01-context-item'>
-                        <span
-                            className="p02-c05-c01-badge"
-                            onClick={() => set_tasksDisplayed(!tasksDisplayed)}
-                        >
-                            {tasksDisplayed ? 'Hide Tasks' : "Show Tasks"}
-                        </span>
-                    </li>
-                </ul>
-            </div>
-            :
-            <div></div>
-        }
+                    {tasksDisplayed ? 'Hide Tasks' : "Show Tasks"}
+                </span>
+            </li>
+        </ContextMenu>}
         {/* CIRCLE WITH NUMBER OF TASKS */}
         {milestoneTag_visibility ?
             <div 
@@ -421,35 +280,21 @@ const P02_C05_C01_MILESTONE_TAG = (props) => {
         }
         {/* CONTAINER WITH TASKS */}
         {milestone_item.tasks.map((task, index) => {
-            // if (tasksDisplayed && milestoneTag_visibility) {
             if (tasksDisplayed) {
-                // return <P02_C02_C01_TASK_TAG 
-                //         key={Math.random() * 100000}
-                //         project = {props.project}
-                //         milestone_item = {props.milestone_item}
-                //         task = {task}
-                //         // 
-                //         index = {index}
-                //         leftOffsetMilestone = {leftOffset_milestone}
-                //         // leftOffsetMilestone = {leftOffsetTasks}
-                //         // updateTaskDeadline = {updateTaskDeadline}
-                //         userPermissions = {userPermissions}
-                //     />
-                return <div 
-                    key={Math.random() * 100000}
+                return <div
+                    key={task.task_id}
                     className='p02-c05-c01-test'
                 >
                     <P02_C02_C01_TASK_TAG 
-                        key={Math.random() * 100000}
                         project = {props.project}
                         milestone_item = {props.milestone_item}
                         task = {task}
                         // 
                         index = {index}
                         leftOffsetMilestone = {leftOffset_milestone}
-                        // leftOffsetMilestone = {leftOffsetTasks}
                         // updateTaskDeadline = {updateTaskDeadline}
                         userPermissions = {userPermissions}
+                        taskDrag={props.taskDrag}
                     />
                 </div>
                 }

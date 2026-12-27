@@ -1,3 +1,4 @@
+import ContextMenu from '../ContextMenu';
 import React, { Component, useCallback, useRef } from 'react';
 import { useState, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
@@ -15,22 +16,20 @@ const P02_C02_C01_TASK_TAG = (props) => {
     let userPermissions = useSelector(state => state.api.userProfile.groups);
 
     const [token, set_token] = useState("Bearer " + localStorage.getItem('PP-token'));
-    const [leftOffsetMilestone, set_leftOffsetMilestone] = useState(props.leftOffsetMilestone);
+    const { leftOffsetMilestone, index, task } = props;
     const [offsetTask, set_offsetTask] = useState(0);   // task offset in px from milestone
     const [initialOffsetTask, set_initialOffsetTask] = useState(0);   // task offset in px from milestone
     const [difference, set_difference] = useState(0);
     const [taskWidth, set_taskWidth] = useState(0);
     const [delta_days_task_start_doc_deadline, set_delta_days_task_start_doc_deadline] = useState(0);
     const [taskIsMoving, set_taskIsMoving] = useState(false);   
-    const [index, set_index] = useState(props.index);
-    const [task, set_task] = useState(props.task);
     const [task_label, set_task_label] = useState('task label...');
     const [taskDisplayed, set_taskDisplayed] = useState(true)
     const [initialClickDistance, set_initialClickDistance] = useState(10);
     const [milestone_item, set_milestone_item] = useState({
         tasks: []
     })
-    const [contextMenu_visibility, set_contextMenu_visibility] = useState(false);
+    const [menuPosition, setMenuPosition] = useState(null);
 
     const showState = () => {
         // console.log('props: ', props);
@@ -41,7 +40,7 @@ const P02_C02_C01_TASK_TAG = (props) => {
         // console.log('delta_days_task_start_doc_deadline: ', delta_days_task_start_doc_deadline);
     }
 
-    useEffect(() => {
+    React.useLayoutEffect(() => {
         let taskDeadline = moment(props.task.task_deadline);
         let milestoneDeadline = moment(props.milestone_item.date);
         let difference = taskDeadline.diff(milestoneDeadline, "days");
@@ -56,28 +55,15 @@ const P02_C02_C01_TASK_TAG = (props) => {
         set_delta_days_task_start_doc_deadline(delta_days_task_start_doc_deadline);
 
         create_task_label(props.task);
-    }, []);
-
-    const handleTaskTagMove = useRef((event) => {
-        // console.log('initialClickDistance: ', initialClickDistance);
-
-        let newOffsetTask = event.clientX - leftOffsetMilestone - (50 + 8*16) - initialClickDistance; 
-        // 50 + 8*16 => distance screen left edge to beginning project center section
-
-        set_offsetTask(newOffsetTask);
-    })
+    }, [task, props.milestone_item.date]);
 
     useEffect(() => {
         if (taskIsMoving) {
-            // console.log('listener is active ...');
-
-            window.addEventListener('mousemove', handleTaskTagMove.current);
+            const move = event => set_offsetTask(event.clientX - leftOffsetMilestone - (50 + 8*16) - initialClickDistance);
+            window.addEventListener('mousemove', move);
+            return () => window.removeEventListener('mousemove', move);
         }
         else {
-            // console.log('listener is not active ...');
-
-            window.removeEventListener('mousemove', handleTaskTagMove.current);
-
             // update date in dashboard component
             let deltaDays = parseInt((offsetTask - initialOffsetTask) / 16);
             // console.log('deltaDays: ', deltaDays) // second day from dateOffset
@@ -179,17 +165,9 @@ const P02_C02_C01_TASK_TAG = (props) => {
         dispatch(dashboardSliceActions.set_activeTask({...task}));
 
         // display custom context menu
-        set_contextMenu_visibility(true);
+        setMenuPosition({ x: event.clientX, y: event.clientY });
     }
 
-    const ContextMenuTaskStyle = {
-        // position: 'relative',
-        // zIndex: '30',
-        position: 'absolute',
-        marginLeft: `${-360}px`,
-        marginTop: `${0}px`,
-        zIndex: `50`,
-    }
 
     const style_document_deadline = {
         height: '14px',
@@ -231,46 +209,40 @@ const P02_C02_C01_TASK_TAG = (props) => {
                 }
                 >
                 {/* CONTEXT MENU */}
-                {contextMenu_visibility ? 
-                    <div
-                        style={ContextMenuTaskStyle}
-                        onMouseLeave={() => set_contextMenu_visibility(false)}
-                    >
-                        <ul className='p02-c05-c01-context-task-container'>
-                            <li className='p02-c05-c01-context-task-item'>
-                                <span 
-                                    className='p02-c05-c01-task-badge'
-                                    onClick={() => {
-                                        dispatch(dashboardSliceActions.set_showModal_manageTasks(true));
-                                    }
-                                    }
-                                >edit task</span>
-                            </li>
-                            {task.document_number == null ?
-                                <li></li> :
-                                <li className='p02-c05-c01-context-task-item'>
-                                    <span 
-                                    className='p02-c05-c01-task-badge'
-                                    onClick={
-                                        () => dispatch(dashboardSliceActions.set_showModal_manageDocuments(true))
-                                    }
-                                    >
-                                        edit document</span>
-                                </li>
+                {menuPosition && <ContextMenu position={menuPosition} setPosition={setMenuPosition}
+                    className="p02-c05-c01-context-task-container">
+                    <li className='p02-c05-c01-context-task-item'>
+                        <span
+                            className='p02-c05-c01-task-badge'
+                            onClick={() => {
+                                dispatch(dashboardSliceActions.set_showModal_manageTasks(true));
                             }
-                            <li className='p02-c05-c01-context-task-item'>
-                                <span className='p02-c05-c01-task-badge'>complete task</span>
-                            </li>
-                            <li className='p02-c05-c01-context-task-item'>
-                                <span className='p02-c05-c01-task-badge'>delete task</span>
-                            </li>
-                        </ul>
-                    </div> :
-                    <div></div>
-                }
+                            }
+                        >edit task</span>
+                    </li>
+                    {task.document_number == null ?
+                        <li></li> :
+                        <li className='p02-c05-c01-context-task-item'>
+                            <span
+                            className='p02-c05-c01-task-badge'
+                            onClick={
+                                () => dispatch(dashboardSliceActions.set_showModal_manageDocuments(true))
+                            }
+                            >
+                                edit document</span>
+                        </li>
+                    }
+                    <li className='p02-c05-c01-context-task-item'>
+                        <span className='p02-c05-c01-task-badge'>complete task</span>
+                    </li>
+                    <li className='p02-c05-c01-context-task-item'>
+                        <span className='p02-c05-c01-task-badge'>delete task</span>
+                    </li>
+                </ContextMenu>}
                 {/* TASK BAR */}
                 <div 
-                    className='p02-c05-c01-task-bar' 
+                    className='p02-c05-c01-task-bar'
+                    {...(!taskIsMoving && props.taskDrag.source(props.task, props.milestone_item.id, props.project))}
                     style={TaskBar}
                     onClick={(e) => taskClicked(e)}
                 >
@@ -285,6 +257,7 @@ const P02_C02_C01_TASK_TAG = (props) => {
                 <div
                     onClick={() => showState()}
                     className='p02-c05-c01-task-label'
+                    {...(!taskIsMoving && props.taskDrag.source(props.task, props.milestone_item.id, props.project))}
                     style={TaskLabel}
                     >
                         {task_label}

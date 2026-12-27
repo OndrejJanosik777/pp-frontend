@@ -1,6 +1,7 @@
 import React, { Component } from 'react';
 import { useState, useEffect, useRef } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
+import useTimelinePan from '../p02-c01-timeline/useTimelinePan';
 import axios from 'axios';
 import moment from 'moment';
 import planeSVG from './assets/airplane.svg';
@@ -11,6 +12,7 @@ import { hover } from '@testing-library/user-event/dist/hover';
  
 const P02_C05_PROJECT = (props) => { 
     const dispatch = useDispatch();
+    const pan = useTimelinePan();
 
     // pick the data from the redux store
     const baseUrl = useSelector(state => state.api.baseUrl);
@@ -71,7 +73,7 @@ const P02_C05_PROJECT = (props) => {
         set_completedTasks(newCompletedTasks);
         set_nrOfMilestones(nrOfMilestones);
         set_nrOfTasks(nrOfTasks);
-    }, []);
+    }, [props.project]);
 
     const showState = (e) => {
         console.log('nrOfMilestones', nrOfMilestones);
@@ -214,7 +216,7 @@ const P02_C05_PROJECT = (props) => {
         backgroundColor: 'greenyellow',
         backgroundColor: 'rgba(64, 184, 34, 0.432)',
         position: 'absolute',
-        left: `${useSelector(state => state.dashboard.dateOffset) * -1}rem`,
+        left: `${-dateOffset}rem`,
         display: 'flex',
         justifyContent: 'center',
         alignItems: 'center',
@@ -388,18 +390,19 @@ const P02_C05_PROJECT = (props) => {
                 </div>
             </div>
         </div>
-        <div style={middleStyle}>
+        <div style={middleStyle} className="p02-timeline-pan" {...pan}>
             { 
             props.project.milestone_items.map((milestone_item, index) => {
                 // console.log('drawing milestone items: ', index)
  
                 return < P02_C05_C01_MILESTONE_TAG
-                    key={Math.random() * 100000}
+                    taskDrag={props.taskDrag}
+                    key={milestone_item.id}
                     project={props.project}
                     projectId={`#${props.project.id} : ${props.project.number}`}
                     milestone_item={milestone_item}
                     milestone_offsetTop={index * 30}  // offset in px from top
-                    milestone_offsetLeft={moment().diff(moment(milestone_item.date), 'days') + dateOffset - 1}
+
                     updateTaskDeadline={updateTaskDeadline}
                     display_modal_createNewTask={display_modal_createNewTask}
                     set_manageMilestoneTasks_modalToogle={props.set_manageMilestoneTasks_modalToogle}

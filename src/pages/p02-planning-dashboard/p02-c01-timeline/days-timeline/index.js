@@ -1,5 +1,5 @@
 import React, { Component } from 'react';
-import { useState, useEffect } from 'react';
+import { useState, useLayoutEffect } from 'react';
 import DayCell from './dayCell';
 
 // startDate, endDate
@@ -9,7 +9,7 @@ const DaysTimeLine = (props) => {
     const [intervals, setIntervals] = useState('');
     const [paddingLeft, setPaddingLeft] = useState(0);
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         let numberOfDays = props.endDate.diff(props.startDate, 'days') + 1;
 
         let _days = [];
@@ -43,8 +43,8 @@ const DaysTimeLine = (props) => {
     }
 
     return (<div style={daysTimeLineStyle}>
-        {days.map((day) => {
-            return <DayCell key={Math.random() * 100000} label={day} />
+        {days.map((day, index) => {
+            return <DayCell key={index} label={day} />
         })}
     </div>);
 }

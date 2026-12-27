@@ -1,257 +1,173 @@
-import React, { Component } from 'react';
-import { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import './index.scss';
-// import tempProjects from './data';
-// components
-import C01_NAVBAR from '../../components/c01-nav-bar';
-import C02_SIDEBAR from '../../components/c02-side-bar';
-import C03_FILTER from '../../components/c03-filter';
 import axios from 'axios';
 import moment from 'moment';
-import * as documentsActions from '../../app/features/documentsSlice';
+import C01_NAVBAR from '../../components/c01-nav-bar';
+import C02_SIDEBAR from '../../components/c02-side-bar';
+import filterIcon from '../../components/c03-filter/assets/filter-svgrepo-com.svg';
+import { set_BaseUrl } from '../../app/features/api/apiSlice';
+import './index.scss';
 
-const tempBackend = require('./data');
+const columns = [
+    ['project_number', 'number'],
+    ['project_name', 'name'],
+    ['document_id', 'id'],
+    ['document_name', 'name'],
+    ['document_number', 'number'],
+    ['document_revision', 'rev.'],
+    ['document_deadline', 'deadline 1', true],
+    ['document_deadline_second', 'deadline 2', true],
+    ['document_sended_on', 'sended on', true],
+    ['document_acceptance_status', 'status'],
+    ['document_last_status_update', 'last update', true],
+    ['document_comment', 'comment'],
+    ['document_author_username', 'author'],
+    ['document_cmit_short_name', 'type'],
+    ['document_cmi_deadline', 'deadline', true],
+];
 
-const P03_DOCUMENTS = () => {
+const valueOfField = (row, key) => String(row[key] ?? '');
+const display = (value, date) => date && value ? moment(value).format('D-MMM-YYYY') : value;
+
+function matches(value, { search, from, to, selected }) {
+    return (!search || value.toLowerCase().includes(search.toLowerCase()))
+        && (!from || value >= from)
+        && (!to || (value && value <= to))
+        && (!selected?.length || selected.includes(value));
+}
+
+function ColumnFilter({ column, title, rows, filter, onChange, close }) {
+    const [key, , date] = column;
+    const values = useMemo(() => Array.from(new Set(rows.map(row => valueOfField(row, key))))
+        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true })), [rows, key]);
+    const { selected = [], ...criteria } = filter;
+    const update = changes => onChange({ ...filter, ...changes });
+
+    return <div className="p03-filter" role="group" aria-label={title}>
+        <strong>{title}</strong>
+        {date ? <>
+            <label>From <input autoFocus type="date" value={filter.from || ''}
+                onChange={e => update({ from: e.target.value })} /></label>
+            <label>To <input type="date" value={filter.to || ''}
+                onChange={e => update({ to: e.target.value })} /></label>
+        </> : <input autoFocus type="search" aria-label="Search" placeholder="Search..."
+            value={filter.search || ''} onChange={e => update({ search: e.target.value, selected: [] })} />}
+        <div className="p03-options">
+            {values.filter(value => matches(value, criteria) || selected.includes(value)).map(value =>
+                <label key={value}>
+                    <input type="checkbox" checked={selected.includes(value)}
+                        onChange={e => update({
+                            selected: e.target.checked ? [...selected, value] : selected.filter(v => v !== value),
+                            search: ''
+                        })} />
+                    {display(value, date) || '(blank)'}
+                </label>)}
+        </div>
+        <footer>
+            <button onClick={() => onChange({})}>Clear</button>
+            <button onClick={close}>Done</button>
+        </footer>
+    </div>;
+}
+
+export default function Documents() {
     const dispatch = useDispatch();
- 
-    // pick the data from the redux store
-    let baseUrl = useSelector(state => state.api.baseUrl);
-
-    // local state of component
-    const [token, set_token] = useState("Bearer " + localStorage.getItem('PP-token'));
+    const baseUrl = useSelector(state => state.api.baseUrl);
     const [extendedSideBar, set_extendedSideBar] = useState(false);
-    // fetched documents already filtered and sorted
-    const [documents, set_documents] = useState([...useSelector(state => state.documents.documents)]);
-        // arrays to track filters
-    const [projectNumber_filter, set_projectNumber_filter] = useState([...useSelector(state => state.documents.projectNumber_filter)]);
-    const [milestoneType_filter, set_milestoneType_filter] = useState([...useSelector(state => state.documents.milestoneType_filter)]);
-    const [certificationDocument_deadline_from, set_certificationDocument_deadline_from] = useState(useSelector(state => state.documents.certificationDocument_deadline_from));
-    const [certificationDocument_deadline_to, set_certificationDocument_deadline_to] = useState(useSelector(state => state.documents.certificationDocument_deadline_to));
-    const [certificationDocument_status, set_certificationDocument_status] = useState([...useSelector(state => state.documents.certificationDocument_status)]);
-    const [certificationDocument_author, set_certificationDocument_author] = useState([...useSelector(state => state.documents.certificationDocument_author)]);
-        // arrays to 
-    const [projectNumbersFilter_items, set_projectNumbersFilter_items] = useState([]);
-    const [milestoneTypes, set_milestoneTypes] = useState([]);
-    const [statusesFilter_items, set_statusesFilter_items] = useState([]);
-    const [authors, set_authors] = useState([]);
+    const [documents, setDocuments] = useState([]);
+    const [filters, setFilters] = useState({});
+    const [open, setOpen] = useState(null);
+    const activeHeader = useRef(null);
 
     useEffect(() => {
-        fetchDocuments();
-        // dispatch(documentsActions.fetch_Documents());
-    }, []);
-
-    const showState = () => {
-        console.log('documents: ', documents);
-        console.log('projectNumbersFilter_items: ', projectNumbersFilter_items);
-    }
-
-    const fetchDocuments = () => {
-        // dispatch(documentsActions.fetch_Documents());
-
+        if (!baseUrl) {
+            dispatch(set_BaseUrl());
+            return;
+        }
         axios({
             method: 'get',
             url: baseUrl + '/company/get-documents-for-project-dashboard/',
-            headers: {
-                "Authorization": token
-            }
-        })
-        .then((response => {
-            console.log("fetched documents succesfully: ", response.data);
-            
-            // filter document that have not been accepted or rejected
-            // sort documents according deadline 1
-            let documents = response.data
-                .sort((a, b) => moment(a.document_deadline) - moment(b.document_deadline))
-                .filter((elem) => elem.document_acceptance_status !== "rejected" && elem.document_acceptance_status !== "accepted")
-                // .filter((elem) => elem.document_acceptance_status !== "accepted")
-    
-            console.log("filtered documents: ", documents);
+            headers: { Authorization: 'Bearer ' + localStorage.getItem('PP-token') }
+        }).then(({ data }) => {
+            setDocuments(data.filter(row => !['accepted', 'rejected'].includes(row.document_acceptance_status))
+                .sort((a, b) => moment(a.document_deadline) - moment(b.document_deadline)));
+        }).catch(error => alert(error.response?.data?.detail || error.message));
+    }, [baseUrl, dispatch]);
 
-            set_documents(documents);
-        }))
-        .catch((error) => {
-            console.log("error: ", error);
+    useEffect(() => {
+        if (!open) return;
+        const dismiss = event => {
+            if (!activeHeader.current?.contains(event.target)) setOpen(null);
+        };
+        document.addEventListener('pointerdown', dismiss);
+        return () => document.removeEventListener('pointerdown', dismiss);
+    }, [open]);
 
-            let message = error.message + "\n" + error.response.data;
-
-            alert(message);
-        })
+    function changeFilter(key, filter) {
+        const next = { ...filters };
+        if (filter.search || filter.from || filter.to || filter.selected?.length) next[key] = filter;
+        else delete next[key];
+        setFilters(next);
     }
 
-    const filterOptions = (documents) => {
-        // const [projectNumbers, set_projectNumbers] = useState([]);
-        // const [milestoneTypes, set_milestoneTypes] = useState([]);
-        // const [statuses, set_statuses] = useState([]);
-        // const [authors, set_authors] = useState([]);
+    const entries = Object.entries(filters);
+    const visible = documents.filter(row => entries.every(([key, filter]) =>
+        matches(valueOfField(row, key), filter)));
 
-        let new_projectNumbers = [];
-        let new_milestoneTypes = [];
-        let new_statuses = [];
-        let new_authors = [];
-
-        documents.map((item) => {
-            if (new_projectNumbers.findIndex(elem => elem === item.project_number) === -1) new_projectNumbers.push(item.project_number);
-            if (new_milestoneTypes.findIndex(elem => elem === item.document_cmit_short_name) === -1) new_milestoneTypes.push(item.document_cmit_short_name);
-            if (new_statuses.findIndex(elem => elem === item.document_acceptance_status) === -1) new_statuses.push(item.document_acceptance_status);
-            if (new_authors.findIndex(elem => elem === item.document_author_username) === -1) new_authors.push(item.document_author_username);
-        })
-
-        new_projectNumbers.sort();
-        new_milestoneTypes.sort();
-        new_statuses.sort();
-        new_authors.sort();
-
-        console.log("new_projectNumbers: ", new_projectNumbers);
-        console.log("new_milestoneTypes: ", new_milestoneTypes);
-        console.log("new_statuses: ", new_statuses);
-        console.log("new_authors: ", new_authors);
-
-        set_projectNumbersFilter_items([...new_projectNumbers]);
-        set_statusesFilter_items([...new_statuses]);
-
-        set_documents([...documents]);
-    }
-
-    const filterDocuments = (documents) => {
-        // funtion that will take all document from global state, filter it, sort it and save it to local state of component
-
-        let filtered_documents = [];
-
-        documents.map((item) => {
-            if (projectNumber_filter.findIndex(elem => elem === item.project_number) !== -1) return 0;
-            if (milestoneType_filter.findIndex(elem => elem === item.document_cmit_short_name) !== -1) return 0;
-
-            if (certificationDocument_deadline_from !== undefined) {
-                if (item.document_deadline_second !== null) {
-                    if (moment(item.document_deadline_second).diff(moment(certificationDocument_deadline_from), 'days') < 0) return 0;
-                }
-                if (item.document_deadline !== null && item.document_deadline_second === null) {
-                    if (moment(item.document_deadline).diff(moment(certificationDocument_deadline_from), 'days') < 0) return 0;
-                }
-            } 
-
-            if (certificationDocument_deadline_to !== undefined) {
-                if (item.document_deadline_second !== null) {
-                    if (moment(item.document_deadline_second).diff(moment(certificationDocument_deadline_to), 'days') > 0) return 0;
-                }
-                if (item.document_deadline !== null && item.document_deadline_second === null) {
-                    if (moment(item.document_deadline).diff(moment(certificationDocument_deadline_to), 'days') > 0) return 0;
-                }
-            } 
-
-            // if (projectNumber_filter.findIndex(elem => elem === item.project_number) !== -1) return 0;
-            if (certificationDocument_status.findIndex(elem => elem === item.document_acceptance_status) !== -1) return 0;
-            if (certificationDocument_author.findIndex(elem => elem === item.document_author_username) !== -1) return 0;
-
-            filtered_documents.push({...item});
-        })
-
-        set_documents(filtered_documents);
-    }
-
-    return ( <div className='p03-documents'>
+    return <div className="p03-documents">
         <C01_NAVBAR />
         <C02_SIDEBAR extendedSideBar={extendedSideBar} set_extendedSideBar={set_extendedSideBar} />
-        <div className='p03-center-section'>
-            <div className='p03-main-section' id='main-section' name='main-section'>
-                <div className='p03-content'>
-                    <table className='p03-table-01'>
+        <div className="p03-center-section">
+            <div className="p03-main-section" id="main-section">
+                <div className="p03-content">
+                    <table className="p03-table-01">
                         <thead>
                             <tr>
-                                <th onClick={() => showState()}>Project</th>
+                                <th>Project</th>
                                 <th>Certification Document</th>
                                 <th>Milestone</th>
-                                <th></th>
+                                <th aria-live="polite">{visible.length} / {documents.length} documents</th>
                             </tr>
                         </thead>
                     </table>
-                    <table className='p03-table-02'>
+                    <table className="p03-table-02">
                         <thead>
-                            <tr>
-                                <th>
-                                    number
-                                    <C03_FILTER 
-                                        // items={['a', 'b', 'c', 'd', 'e']}
-                                        items={[...projectNumbersFilter_items]}
-                                        filteredItems={[]}
-                                        set_filteredItems={() => {}}
-                                    />
+                            <tr>{columns.map((column, index) => {
+                                const [key, label] = column;
+                                const group = index < 2 ? 'Project' : index < 13 ? 'Document' : 'Milestone';
+                                const title = group + ' ' + label;
+                                return <th key={key} ref={open === key ? activeHeader : null}
+                                    onKeyDown={e => { if (e.key === 'Escape') setOpen(null); }}>
+                                    <button aria-label={'Filter ' + title} aria-expanded={open === key}
+                                        className={filters[key] ? 'filtered' : ''}
+                                        onClick={() => setOpen(open === key ? null : key)}>
+                                        {label}<img src={filterIcon} alt="" />
+                                    </button>
+                                    {open === key && <ColumnFilter column={column} title={title}
+                                        rows={documents} filter={filters[key] || {}}
+                                        onChange={filter => changeFilter(key, filter)} close={() => setOpen(null)} />}
+                                </th>;
+                            })}
+                                <th>action<br />
+                                    {!!entries.length && <button onClick={() => { setFilters({}); setOpen(null); }}>
+                                        Clear all filters
+                                    </button>}
                                 </th>
-                                <th>name</th>
-                                <th>id</th>
-                                <th>name</th>
-                                <th>number</th>
-                                <th>rev.</th>
-                                <th>deadline 1</th>
-                                <th>deadline 2</th>
-                                <th>sended on</th>
-                                <th>
-                                    status
-                                    <C03_FILTER 
-                                        items={[...statusesFilter_items]}
-                                        filteredItems={[]}
-                                        set_filteredItems={() => {}}
-                                    />
-                                </th>
-                                <th>last update</th>
-                                <th>comment</th>
-                                <th>
-                                    author
-                                    <C03_FILTER 
-                                        items={['a', 'b', 'c', 'd', 'e']}
-                                        filteredItems={['a']}
-                                        set_filteredItems={() => {}}
-                                    />
-                                </th>
-                                <th>
-                                    type
-                                    <C03_FILTER 
-                                        items={['a', 'b', 'c', 'd', 'e']}
-                                        filteredItems={['a']}
-                                        set_filteredItems={() => {}}
-                                    />
-                                </th>
-                                <th>deadline</th>
-                                {/* <th>status</th> */}
-                                <th>action</th>
                             </tr>
                         </thead>
                     </table>
-                    <table className='p03-table-03'>
+                    <table className="p03-table-03">
                         <tbody>
-                            {documents.map((document) => {
-                                return <tr key={Math.random() * 100000}>
-                                    {/* <td><input type='checkbox' checked={project.displayed} onChange={() => checkboxChanged(project)} /></td> */}
-                                    <td>{document.project_number}</td>
-                                    <td>{document.project_name}</td>
-                                    <td>{document.document_id}</td>
-                                    <td>{document.document_name}</td>
-                                    <td>{document.document_number}</td>
-                                    <td>{document.document_revision}</td>
-                                    <td>{document.document_deadline ? moment(document.document_deadline).format("D-MMM-YYYY") : ""}</td>
-                                    <td>{document.document_deadline_second ? moment(document.document_deadline_second).format("D-MMM-YYYY") : ""}</td>
-                                    <td>{document.document_sended_on ? moment(document.document_sended_on).format("D-MMM-YYYY") : ""}</td>
-                                    <td>{document.document_acceptance_status}</td>
-                                    <td>{document.document_last_status_update ? moment(document.document_last_status_update).format("D-MMM-YYYY") : ""}</td>
-                                    <td>{document.document_comment}</td>
-                                    <td>{document.document_author_username}</td>
-                                    <td>{document.document_cmit_short_name}</td>
-                                    <td>{document.document_cmi_deadline}</td>
-                                    {/* <td>{document.document_comment}</td> */}
-                                    {/* <td>{moment(document.last_change).format("D MMM YYYY")}</td> */}
-                                    {/* <td>{document.deadline === null ? "not set" : moment(document.deadline).format("D MMM YYYY")}</td> */}
-                                    {/* <td>{document.responsible}</td> */}
-                                    {/* <td>{document.comment}</td> */}
-                                </tr>
-                            })}
+                            {visible.map((row, index) => <tr key={row.document_id + '-' + index}>
+                                {columns.map(([key, , date]) =>
+                                    <td key={key}>{display(valueOfField(row, key), date && key !== "document_cmi_deadline")}</td>)}
+                            </tr>)}
+                            {!!entries.length && !visible.length &&
+                                <tr><td className="empty">No matching documents</td></tr>}
                         </tbody>
                     </table>
                 </div>
             </div>
         </div>
-    </div> );
+    </div>;
 }
- 
-export default P03_DOCUMENTS;

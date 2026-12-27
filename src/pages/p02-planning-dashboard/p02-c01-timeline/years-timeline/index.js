@@ -1,5 +1,5 @@
 import React, { Component } from 'react';
-import { useState, useEffect } from 'react';
+import { useState, useLayoutEffect } from 'react';
 import YearCell from './yearCell';
 import moment from 'moment';
 
@@ -10,7 +10,7 @@ const YearsTimeLine = (props) => {
     const [intervals, setIntervals] = useState('100rem')
     const [paddingLeft, setPaddingLeft] = useState(0);
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         let startingYear = props.startDate.format('YYYY');
         let endingYear = props.endDate.format('YYYY');
 
@@ -63,8 +63,8 @@ const YearsTimeLine = (props) => {
     }
 
     return (<div style={yearsTimeLineStyle}>
-        {years.map((week) => {
-            return <YearCell key={Math.random() * 100000} label={week} />
+        {years.map((week, index) => {
+            return <YearCell key={index} label={week} />
         })}
     </div>);
 }

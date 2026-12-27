@@ -50,18 +50,18 @@
         }
     }
 
-    .p02-c05-c01-context-container {
+    @at-root .p02-c05-c01-context-container {
+        font: 11px Helvetica, sans-serif;
         padding-inline-start: 0;
         // padding: 0.1rem 0.4rem;
         // position: absolute;
         height: fit-content;
-        width: 100%;
+        width: max-content;
         line-height: normal;
         list-style-type: none;
         background-color: rgb(153, 153, 173);
         border: 1px solid rgb(0, 0, 0);
         border-radius: 3px;
-        z-index: 15;
         padding: 2px 2px;
 
         .p02-c05-c01-context-item {
@@ -116,4 +116,14 @@
     //         } 
     //     }
     // }
+}
+.p02-c05-c01-milestone-tag {
+    &.task-drop-target > .p02-c05-c01-milestone-line {
+        background: #b7e5ff;
+        box-shadow: inset 0 0 0 2px #1573ac;
+    }
+    .p02-c05-c01-task-tag [draggable=true] {
+        cursor: grab;
+        user-select: none;
+    }
 }

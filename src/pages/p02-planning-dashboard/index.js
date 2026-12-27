@@ -17,6 +17,7 @@ import P02_C01_TIMELINE from './p02-c01-timeline';
 import P02_C02_MANAGE_PROJECTS from './p02-c02-manage-projects';
 import P02_C03_MANAGE_MILESTONE_TYPES from './p02-c03-manage-milestone-types';
 import P02_C04_MANAGE_TASK_TYPES from './p02-c04-manage-tasks-types';
+import useTaskDrag from './p02-c05-project/useTaskDrag';
 import P02_C05_PROJECT from './p02-c05-project';
 import P02_C06_MANAGE_MILESTONES from './p02-c06-manage-milestones';
 import P02_C07_MANAGE_MILESTONE_TASKS from './p02-c07-manage-milestone-tasks';
@@ -44,6 +45,8 @@ const P02_PLANNING_DASHBOARD = () => {
     // 
     const [dateOffset, set_dateOffset] = useState(0);    // offset from today...
     const [token, set_token] = useState("Bearer " + localStorage.getItem('PP-token'));
+    const groups = useSelector(state => state.api.userProfile.groups);
+    const taskDrag = useTaskDrag(baseUrl, token, groups);
     const [displayedDays, set_displayedDays] = useState(parseInt((window.innerWidth - 8 * 16 - 0 * 16 - 4 * 16) / 16));
     // modal toogles
     const [createProject_toogle, set_createProject_toogle] = useState(false);
@@ -230,8 +233,9 @@ const P02_PLANNING_DASHBOARD = () => {
                             }
                              
                             if (project.displayed) {
-                                return <P02_C05_PROJECT 
-                                    key={Math.random() * 100000}
+                                return <P02_C05_PROJECT
+                                    taskDrag={taskDrag}
+                                    key={project.id}
                                     index={index}
                                     project={project} 
                                     //

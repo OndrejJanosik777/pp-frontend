@@ -1,5 +1,5 @@
 import React, { Component } from 'react';
-import { useState, useEffect } from 'react';
+import { useState, useLayoutEffect } from 'react';
 import WeekCell from './weekCell';
 import moment from 'moment';
 
@@ -10,7 +10,7 @@ const WeeksTimeLine = (props) => {
     const [intervals, setIntervals] = useState('');
     const [paddingLeft, setPaddingLeft] = useState(0);
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         let startingWeek = props.startDate.isoWeek();
         let endingWeek = props.endDate.isoWeek();
 
@@ -65,8 +65,8 @@ const WeeksTimeLine = (props) => {
     }
 
     return (<div style={weeksTimeLineStyle}>
-        {weeks.map((week) => {
-            return <WeekCell key={Math.random() * 100000} label={week} />
+        {weeks.map((week, index) => {
+            return <WeekCell key={index} label={week} />
         })}
     </div>);
 }
