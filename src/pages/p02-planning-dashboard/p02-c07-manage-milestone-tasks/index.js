@@ -1,3 +1,5 @@
+import ResizableWindow from '../../../components/ResizableWindow';
+import TaskTable from './TaskTable';
 import React, { Component } from 'react';
 import { useState, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
@@ -377,7 +379,7 @@ const P02_C07_MANAGE_MILESTONE_TASKS = (props) => {
 
     return (<div className='P02_C07_MANAGE_MILESTONE_TASKS'>
         <div className='P02_C07_MANAGE_MILESTONE_TASKS-background'></div>
-        <div className='P02_C07_MANAGE_MILESTONE_TASKS-window'>
+        <ResizableWindow className='P02_C07_MANAGE_MILESTONE_TASKS-window'>
             <div className='P02_C07_MANAGE_MILESTONE_TASKS-nav-bar'>
                 <div className='P02_C07_MANAGE_MILESTONE_TASKS-nav-bar-left'>
                     {/* <img 
@@ -423,36 +425,8 @@ const P02_C07_MANAGE_MILESTONE_TASKS = (props) => {
                     />
                 </div>
             </div>
-            <div className='P02_C07_MANAGE_MILESTONE_TASKS-content'>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>task</th>
-                            <th>milestone</th>
-                            <th>hours</th>
-                            <th>employee</th>
-                            <th>task</th>
-                            <th>document</th>
-                            <th>possible</th>
-                        </tr>
-                        <tr>
-                            <th>id</th>
-                            <th>type</th>
-                            <th>status (%)</th>
-                            <th>deadline</th>
-                            <th>deadline</th>
-                            <th>name</th>
-                            <th>estimated</th>
-                            <th>booked</th>
-                            <th>initials</th>
-                            <th>comment</th>
-                            <th>number</th>
-                            <th>status</th>
-                            <th>status updated</th>
-                            <th>actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
+            <div className='P02_C07_MANAGE_MILESTONE_TASKS-content window-body'>
+                <TaskTable>
                         {/* TODO:  */}
                         {tasks.map((task, index) => {
                             let certificationDocument = undefined;
@@ -465,7 +439,7 @@ const P02_C07_MANAGE_MILESTONE_TASKS = (props) => {
                             // console.log("certificationDocuments: ", task.certification_document);
                             // console.log("certificationDocuments: ", certificationDocuments.find((elem) => elem.id === task.certification_document).number);
 
-                            return <tr key={Math.random() * 100000}>
+                            return <tr key={task.task_id}>
                                 <td>{task.task_id}</td>
                                 <td>{task.task_type_name}</td>
                                 <td>{task.task_status_percentage}</td>
@@ -503,8 +477,7 @@ const P02_C07_MANAGE_MILESTONE_TASKS = (props) => {
                                 </td>
                             </tr>
                         })}
-                    </tbody>
-                </table>
+                </TaskTable>
             </div>
             {/* CREATE MODE */}
             <div className={createMode ? 'P02_C07_MANAGE_MILESTONE_TASKS-win-footer' : 'P02_C07_MANAGE_MILESTONE_TASKS-win-footer-hidden'}>
@@ -869,7 +842,7 @@ const P02_C07_MANAGE_MILESTONE_TASKS = (props) => {
                     </div>
                 </div>
             </div>
-        </div>
+        </ResizableWindow>
     </div> );
 }
  

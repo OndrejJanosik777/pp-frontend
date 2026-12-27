@@ -1,3 +1,4 @@
+import ResizableWindow from '../../../components/ResizableWindow';
 import React, { Component } from 'react';
 import { useState, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
@@ -351,7 +352,7 @@ const P02_C06_MANAGE_MILESTONES = (props) => {
 
     return ( <div className='p02-c06-manage-milestones'>
         <div className='p02-c06-background'></div>
-        <div className='p02-c06-window'>
+        <ResizableWindow className='p02-c06-window'>
             <div className='p02-c06-nav-bar'>
                 <div className='p02-c06-nav-bar-left'>
                     {/* <img 
@@ -393,7 +394,7 @@ const P02_C06_MANAGE_MILESTONES = (props) => {
                     />
                 </div>
             </div>
-            <div className='p02-c06-content'>
+            <div className='p02-c06-content window-body'>
                 <table>
                     <thead>
                         <tr>
@@ -531,7 +532,7 @@ const P02_C06_MANAGE_MILESTONES = (props) => {
                     </div>
                 </div>
             </div>
-        </div>
+        </ResizableWindow>
     </div> );
 }
  

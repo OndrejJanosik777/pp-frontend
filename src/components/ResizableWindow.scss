@@ -1,0 +1,51 @@
+.resizable-window[role="dialog"] {
+    position: relative;
+    box-sizing: border-box;
+    flex: none;
+    min-width: min(24rem, 98%);
+    min-height: min(18rem, 98%);
+    max-width: 98%;
+    max-height: 98%;
+    overflow: hidden;
+
+    > div.window-body {
+        flex: 1;
+        min-height: 0;
+        min-width: 0;
+        overflow: auto;
+    }
+
+    > [class$="-nav-bar"] {
+        flex: none;
+        overflow-x: auto;
+    }
+
+    > .create-edit-container,
+    > [class$="-win-footer"] {
+        flex: none;
+        max-height: 65%;
+        overflow: auto;
+    }
+
+    &.P02_C07_MANAGE_MILESTONE_TASKS-window {
+        min-width: min(36rem, 98%);
+        min-height: min(22rem, 98%);
+    }
+
+    > .window-resizer {
+        position: absolute;
+        bottom: 0;
+        right: 0;
+        z-index: 30;
+        width: 17px;
+        height: 17px;
+        padding: 0;
+        border: 0;
+        cursor: nwse-resize;
+        touch-action: none;
+        user-select: none;
+        background: repeating-linear-gradient(135deg, transparent 0 2px, #647789 2px 4px);
+        clip-path: polygon(100% 0, 100% 100%, 0 100%);
+        &:hover, &:focus-visible, &:active { background-color: #a4d4ff; }
+    }
+}

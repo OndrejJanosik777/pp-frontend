@@ -1,3 +1,4 @@
+import ResizableWindow from '../../../components/ResizableWindow';
 import React, { Component } from 'react';
 import { useState, useEffect, useRef } from 'react';
 import create_new from './assets/create_new.png';
@@ -248,7 +249,7 @@ const P04_C01_MANAGE_EMPLOYEES = (props) => {
 
     return ( <div className='p04-c01-manage-employees'>
         <div className='p04-c01-background'></div>
-        <div className='p04-c01-window'>
+        <ResizableWindow className='p04-c01-window'>
             <div className='p04-c01-nav-bar'>
                 <div className='p04-c01-nav-bar-left'>
                     {/* <img className='p04-c01-icons' src={delete_cross} alt='' /> */}
@@ -273,7 +274,7 @@ const P04_C01_MANAGE_EMPLOYEES = (props) => {
                     <input type='button' className='button' value={'X'} onClick={() => props.toogleVisibility(false)} />
                 </div>
             </div>
-            <div className='p04-c01-content'>
+            <div className='p04-c01-content window-body'>
                 <div className='p04-c01-row'>
                     <div className='p04-c01-row-left-col'>Username</div>
                     <div className='p04-c01-row-right-col'>
@@ -536,7 +537,7 @@ const P04_C01_MANAGE_EMPLOYEES = (props) => {
                         </div>
                     </div>
                 </div>
-        </div>
+        </ResizableWindow>
     </div> );
 }
  

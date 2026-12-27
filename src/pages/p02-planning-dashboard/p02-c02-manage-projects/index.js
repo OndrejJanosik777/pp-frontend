@@ -1,3 +1,4 @@
+import ResizableWindow from '../../../components/ResizableWindow';
 import React, { Component } from 'react';
 import { useState, useEffect, useRef } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
@@ -397,7 +398,7 @@ const P02_C02_MANAGE_PROJECTS = (props) => {
 
     return ( <div className='p02-c02-manage-projects'>
         <div className='p02-c02-background'></div>
-        <div className='p02-c02-window'>
+        <ResizableWindow className='p02-c02-window'>
             {/* TOP SECTION - NAVIGATION BAR */}
             <div className='p02-c02-nav-bar'>
                 <div>
@@ -436,7 +437,7 @@ const P02_C02_MANAGE_PROJECTS = (props) => {
                 </div>
             </div>
             {/* MIDDLE SECTION - TO DISPLAY ITEMS */}
-            <div className='table-01-container'>
+            <div className='table-01-container window-body'>
                 <table >
                     <thead>
                         <tr>
@@ -657,7 +658,7 @@ const P02_C02_MANAGE_PROJECTS = (props) => {
                     </div>
                 </div>
             </div>
-        </div>
+        </ResizableWindow>
     </div> );
 }
  

@@ -1,3 +1,4 @@
+import ResizableWindow from '../../../components/ResizableWindow';
 import React, { Component } from 'react';
 import { useState, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
@@ -948,7 +949,7 @@ const P02_C09_MANAGE_DOCUMENTS = (props) => {
 
     return ( <div className='p02-c09-manage-documents'>
         <div className='p02-c09-background'></div>
-        <div className='p02-c09-window'>
+        <ResizableWindow className='p02-c09-window'>
             <div className='p02-c09-nav-bar'>
                 <div className='p02-c09-nav-bar-left'>
                     { userPermissions.findIndex(elem => elem.name === "all_permissions" || elem.name === "create_document" ) !== -1 ?
@@ -996,7 +997,7 @@ const P02_C09_MANAGE_DOCUMENTS = (props) => {
                     />
                 </div>
             </div>
-            <div className='p02-c09-content p02-c09-content-nav-bar'>
+            <div className='p02-c09-content window-body'>
                 <table>
                     <thead>
                         <tr>
@@ -1146,11 +1147,7 @@ const P02_C09_MANAGE_DOCUMENTS = (props) => {
                             <th>status</th>
                             <th>action</th>
                         </tr>
-                    </thead>   
-                </table>
-            </div>
-            <div className='p02-c09-content'>
-                <table>
+                    </thead>
                     <tbody>
                         {documents_localStateFormat.map((document, index) => {
                             let documentStyle = null;
@@ -1544,7 +1541,7 @@ const P02_C09_MANAGE_DOCUMENTS = (props) => {
                 </div>
                 
             </div>
-        </div>
+        </ResizableWindow>
 
     </div> );
 }

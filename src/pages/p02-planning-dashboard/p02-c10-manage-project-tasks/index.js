@@ -1,3 +1,4 @@
+import ResizableWindow from '../../../components/ResizableWindow';
 import React, { Component } from 'react';
 import { useState, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
@@ -353,7 +354,7 @@ const P02_C10_MANAGE_PROJECT_TASKS = (props) => {
 
     return (<div className='p02-c10-manage-project-tasks'>
         <div className='p02-c10-background'></div>
-        <div className='p02-c10-window'>
+        <ResizableWindow className='p02-c10-window'>
             <div className='p02-c10-nav-bar'>
                 <div className='p02-c10-nav-bar-left'>
                     {/* <img 
@@ -399,7 +400,7 @@ const P02_C10_MANAGE_PROJECT_TASKS = (props) => {
                     />
                 </div>
             </div>
-            <div className='p02-c10-content'>
+            <div className='p02-c10-content window-body'>
                 <table>
                     <thead>
                         <tr>
@@ -635,7 +636,7 @@ const P02_C10_MANAGE_PROJECT_TASKS = (props) => {
                     </div>
                 </div>
             </div>
-        </div>
+        </ResizableWindow>
     </div> );
 }
  
