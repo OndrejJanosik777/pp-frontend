@@ -1,3 +1,4 @@
+import ColumnHeaders from '../../../components/ColumnHeaders';
 import ResizableWindow from '../../../components/ResizableWindow';
 import React, { Component } from 'react';
 import { useState, useEffect } from 'react';
@@ -326,7 +327,7 @@ const P02_C08_MANAGE_MONUMENTS = (props) => {
             <div className='p02-c08-content window-body'>
                 <table>
                     <thead>
-                        <tr>
+                        <ColumnHeaders>
                             <th>id</th>
                             <th>P/N</th>
                             <th>name</th>
@@ -336,7 +337,7 @@ const P02_C08_MANAGE_MONUMENTS = (props) => {
                             <th>CW</th>
                             <th>AW</th>
                             <th>action</th>
-                        </tr>
+                        </ColumnHeaders>
                     </thead>
                     <tbody>
                         {/* TODO:  */}

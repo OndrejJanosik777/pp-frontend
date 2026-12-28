@@ -1,3 +1,4 @@
+import ColumnHeaders from '../../components/ColumnHeaders';
 import React, { Component } from 'react';
 import { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
@@ -274,7 +275,7 @@ const P04_EMPLOYEES = (props) => {
                 <div className='p04-content'>
                     <table className='p04-table-01'>
                         <thead>
-                            <tr>
+                            <tr className="column-groups">
                                 <th>Employee</th>
                                 <th>Project</th>
                                 <th>Monument</th>
@@ -288,7 +289,7 @@ const P04_EMPLOYEES = (props) => {
                     </table>
                     <table className='p04-table-02'>
                         <thead>
-                            <tr>
+                            <ColumnHeaders groups={[8, 1, 1, 1, 1, 1, 1, 2]} labels={{ 8: "project permissions", 9: "monument permissions", 10: "document permissions", 11: "milestone permissions", 12: "task permissions" }}>
                                 <th>id</th>
                                 <th>username</th>
                                 <th>initials</th>
@@ -385,7 +386,7 @@ const P04_EMPLOYEES = (props) => {
                                 <th>All Perm.</th>
                                 <th>Permissions per project</th>
                                 <th>edit / delete</th>
-                            </tr>
+                            </ColumnHeaders>
                         </thead>
                         <tbody>
                             {/* TODO:  */}

@@ -1,0 +1,38 @@
+.column-headers > th {
+    position: relative;
+    box-sizing: border-box;
+    .column-grip {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        right: -2px;
+        width: 7px;
+        z-index: 1;
+        cursor: col-resize;
+        user-select: none;
+        touch-action: none;
+        &:hover, &:active, &:focus-visible { background: #3184bf80; }
+    }
+}
+
+// Override the individual lists' fixed grid templates only after a resize.
+[data-column-widths] > table {
+    display: block;
+    border-spacing: 0;
+    width: var(--list-width) !important;
+    min-width: 0 !important;
+    > thead, > tbody {
+        display: block;
+        > tr {
+            display: grid;
+            grid-template-columns: var(--list-tracks) !important;
+            &.column-groups { grid-template-columns: var(--group-tracks) !important; }
+            > th, > td {
+                box-sizing: border-box;
+                min-width: 0;
+                overflow-wrap: anywhere;
+            }
+            > td { overflow: hidden; }
+        }
+    }
+}

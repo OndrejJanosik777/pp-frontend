@@ -18,6 +18,13 @@
     > [class$="-nav-bar"] {
         flex: none;
         overflow-x: auto;
+        cursor: move;
+        user-select: none;
+        touch-action: none;
+
+        input[type="text"], input[type="search"] { cursor: text; user-select: text; }
+        label { cursor: default; }
+        button, input[type="button"], input[type="checkbox"] { cursor: pointer; }
     }
 
     > .create-edit-container,

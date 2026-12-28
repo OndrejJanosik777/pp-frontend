@@ -1,3 +1,4 @@
+import ColumnHeaders from '../../../components/ColumnHeaders';
 import ResizableWindow from '../../../components/ResizableWindow';
 import React, { Component } from 'react';
 import { useState, useEffect, useRef } from 'react';
@@ -440,7 +441,7 @@ const P02_C02_MANAGE_PROJECTS = (props) => {
             <div className='table-01-container window-body'>
                 <table >
                     <thead>
-                        <tr>
+                        <ColumnHeaders>
                             <th>id</th>
                             <th>show</th>
                             <th>name</th>
@@ -453,7 +454,7 @@ const P02_C02_MANAGE_PROJECTS = (props) => {
                             <th>PLE</th>
                             <th>PLP</th>
                             <th>actions</th>
-                        </tr>
+                        </ColumnHeaders>
                     </thead>
                     <tbody>
                         {projects.map((item) => {

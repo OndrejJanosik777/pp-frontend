@@ -1,3 +1,4 @@
+import ColumnHeaders from '../../../components/ColumnHeaders';
 import ResizableWindow from '../../../components/ResizableWindow';
 import React, { Component } from 'react';
 import { useState, useEffect } from 'react';
@@ -254,12 +255,12 @@ const P02_C04_MANAGE_TASK_TYPES = (props) => {
             <div className='p02-c04-content window-body'>
                 <table>
                     <thead>
-                        <tr>
+                        <ColumnHeaders>
                             <th>id</th>
                             <th>name</th>
                             <th>description</th>
                             <th>actions</th>
-                        </tr>
+                        </ColumnHeaders>
                     </thead>
                     <tbody>
                         {/* TODO:  */}

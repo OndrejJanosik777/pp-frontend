@@ -1,3 +1,4 @@
+import ColumnHeaders from '../../../components/ColumnHeaders';
 import ResizableWindow from '../../../components/ResizableWindow';
 import React, { Component } from 'react';
 import { useState, useEffect } from 'react';
@@ -403,7 +404,7 @@ const P02_C10_MANAGE_PROJECT_TASKS = (props) => {
             <div className='p02-c10-content window-body'>
                 <table>
                     <thead>
-                        <tr>
+                        <tr className="column-groups">
                             <th>task</th>
                             <th>milestone</th>
                             <th>hours</th>
@@ -411,7 +412,7 @@ const P02_C10_MANAGE_PROJECT_TASKS = (props) => {
                             <th>document</th>
                             <th>possible</th>
                         </tr>
-                        <tr>
+                        <ColumnHeaders groups={[4, 2, 2, 1, 3, 1]} labels={["task id", "task type", "task status", "task deadline", "milestone deadline", "milestone name"]}>
                             <th>id</th>
                             <th>type</th>
                             <th>status (%)</th>
@@ -425,7 +426,7 @@ const P02_C10_MANAGE_PROJECT_TASKS = (props) => {
                             <th>status</th>
                             <th>status updated</th>
                             <th>actions</th>
-                        </tr>
+                        </ColumnHeaders>
                     </thead>
                     <tbody>
                         {/* TODO:  */}

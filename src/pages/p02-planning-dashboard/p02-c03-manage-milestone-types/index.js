@@ -1,3 +1,4 @@
+import ColumnHeaders from '../../../components/ColumnHeaders';
 import ResizableWindow from '../../../components/ResizableWindow';
 import React, { Component } from 'react';
 import { useState, useEffect } from 'react';
@@ -249,13 +250,13 @@ const P02_C03_MANAGE_MILESTONE_TYPES = (props) => {
             <div className='p02-c03-content window-body'>
                 <table>
                     <thead>
-                        <tr>
+                        <ColumnHeaders>
                             <th>id</th>
                             <th>short name</th>
                             <th>name</th>
                             <th>color</th>
                             <th>actions</th>
-                        </tr>
+                        </ColumnHeaders>
                     </thead>
                     <tbody>
                         {/* TODO:  */}

@@ -1,3 +1,4 @@
+import ColumnHeaders from '../../../components/ColumnHeaders';
 import ResizableWindow from '../../../components/ResizableWindow';
 import React, { Component } from 'react';
 import { useState, useEffect, useRef } from 'react';
@@ -376,7 +377,7 @@ const P04_C01_MANAGE_EMPLOYEES = (props) => {
                 </div>
                 <table className='p04-c01-table-01'>
                     <thead>
-                        <tr>
+                        <tr className="column-groups">
                             <th>Project</th>
                             <th>Monument</th>
                             <th>Document</th>
@@ -388,7 +389,7 @@ const P04_C01_MANAGE_EMPLOYEES = (props) => {
                 </table>
                 <table className='p04-c01-table-02'>
                     <thead>
-                        <tr>
+                        <ColumnHeaders groups={[1, 1, 1, 1, 1, 1]} labels={["project", "monument", "document", "milestone", "task", "all permissions"]}>
                             <th className='p04-c01-access-icons'> 
                                 <img 
                                     className='p04-c01-access-icon'
@@ -475,7 +476,7 @@ const P04_C01_MANAGE_EMPLOYEES = (props) => {
                                 />
                             </th>
                             <th>Permissions</th>
-                        </tr>
+                        </ColumnHeaders>
                     </thead>
                     <tbody>
                         <tr>

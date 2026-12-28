@@ -1,3 +1,4 @@
+import ColumnHeaders from '../../components/ColumnHeaders';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import axios from 'axios';
@@ -122,7 +123,7 @@ export default function Documents() {
                 <div className="p03-content">
                     <table className="p03-table-01">
                         <thead>
-                            <tr>
+                            <tr className="column-groups">
                                 <th>Project</th>
                                 <th>Certification Document</th>
                                 <th>Milestone</th>
@@ -132,7 +133,7 @@ export default function Documents() {
                     </table>
                     <table className="p03-table-02">
                         <thead>
-                            <tr>{columns.map((column, index) => {
+                            <ColumnHeaders groups={[2, 11, 2, 1]} labels={[...columns.map(([key]) => key.replaceAll("_", " ")), "actions"]}>{columns.map((column, index) => {
                                 const [key, label] = column;
                                 const group = index < 2 ? 'Project' : index < 13 ? 'Document' : 'Milestone';
                                 const title = group + ' ' + label;
@@ -153,7 +154,7 @@ export default function Documents() {
                                         Clear all filters
                                     </button>}
                                 </th>
-                            </tr>
+                            </ColumnHeaders>
                         </thead>
                     </table>
                     <table className="p03-table-03">

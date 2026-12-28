@@ -1,3 +1,4 @@
+import ColumnHeaders from '../../../components/ColumnHeaders';
 import ResizableWindow from '../../../components/ResizableWindow';
 import React, { Component } from 'react';
 import { useState, useEffect } from 'react';
@@ -397,14 +398,14 @@ const P02_C06_MANAGE_MILESTONES = (props) => {
             <div className='p02-c06-content window-body'>
                 <table>
                     <thead>
-                        <tr>
+                        <ColumnHeaders>
                             <th>id</th>
                             <th>type</th>
                             <th>name</th>
                             <th>date</th>
                             <th>comment</th>
                             <th>action</th>
-                        </tr>
+                        </ColumnHeaders>
                     </thead>
                     <tbody>
                         {/* TODO:  */}

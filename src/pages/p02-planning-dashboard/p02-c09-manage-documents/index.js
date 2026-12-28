@@ -1,3 +1,4 @@
+import ColumnHeaders from '../../../components/ColumnHeaders';
 import ResizableWindow from '../../../components/ResizableWindow';
 import React, { Component } from 'react';
 import { useState, useEffect } from 'react';
@@ -1000,7 +1001,7 @@ const P02_C09_MANAGE_DOCUMENTS = (props) => {
             <div className='p02-c09-content window-body'>
                 <table>
                     <thead>
-                        <tr>
+                        <ColumnHeaders labels={["id", "name", "number", "revision", "deadline 1", "deadline 2", "sent on", "document status", "last update", "comment", "author", "milestone", "milestone deadline", "task status", "actions"]}>
                             <th>id
                                 <div className='p02-c09-icon'>
                                     {/* <img src={arrow_up} alt='' className='p02-c09-img-inactive' ></img> */}
@@ -1146,7 +1147,7 @@ const P02_C09_MANAGE_DOCUMENTS = (props) => {
                             <th>deadline</th>
                             <th>status</th>
                             <th>action</th>
-                        </tr>
+                        </ColumnHeaders>
                     </thead>
                     <tbody>
                         {documents_localStateFormat.map((document, index) => {
