@@ -59,6 +59,23 @@ export const apiSlice = createSlice({
                 }
             }
         },
+        documentSaved: (state, { payload: doc }) => {
+            const project = state.projects.find(item => item.id === doc.project);
+            if (!project) return;
+            const summary = project.documents.find(item => item.id === doc.id);
+            if (summary) summary.acceptance_status = doc.acceptance_status;
+            for (const milestone of project.milestone_items) {
+                const task = milestone.tasks.find(item => item.document_id === doc.id);
+                if (!task) continue;
+                task.document_deadline = doc.deadline;
+                task.document_name = doc.name;
+                task.document_number = doc.number;
+                task.document_revision = doc.revision;
+                task.document_acceptance_status = doc.acceptance_status;
+                task.document_last_status_update = doc.last_status_update;
+                if (doc.task) task.task_status_percentage = doc.task.status;
+            }
+        },
         documentDeadlineChanged: (state, { payload }) => {
             const project = state.projects.find(item => item.id === payload.projectId);
             for (const milestone of project?.milestone_items || []) {
@@ -105,6 +122,7 @@ export const {
   update_projects,
   update_project,
   taskStatusChanged,
+  documentSaved,
   documentDeadlineChanged,
   set_BaseUrl,
   fetch_Employees,

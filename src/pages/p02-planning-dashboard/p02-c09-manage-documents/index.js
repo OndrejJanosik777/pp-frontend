@@ -23,13 +23,22 @@ import * as dashboardActions from '../../../app/features/dashboardSlice';
 // styles
 import './index.scss'; 
 
+function compareDeadlines(a, b, direction = 1) {
+    const first = a.document_deadline_second ?? a.document_deadline;
+    const second = b.document_deadline_second ?? b.document_deadline;
+    if (!first || !second) return Number(!first) - Number(!second);
+    return direction * first.localeCompare(second);
+}
+
 const P02_C09_MANAGE_DOCUMENTS = (props) => {
     const dispatch = useDispatch();
 
     // pick the data from the redux store
     let userPermissions = useSelector(state => state.api.userProfile.groups);
     let baseUrl = useSelector(state => state.api.baseUrl);
-    let activeProject = useSelector(state => state.dashboard.activeProject);
+    const activeProject = useSelector(state =>
+        state.api.projects.find(project => project.id === state.dashboard.activeProject.id)
+        ?? state.dashboard.activeProject);
     const activeMilestone = useSelector(state => state.dashboard.activeMilestone);
     const activeTask = useSelector(state => state.dashboard.activeTask);
 
@@ -261,6 +270,7 @@ const P02_C09_MANAGE_DOCUMENTS = (props) => {
 
             set_showSpinner_CreateUpdateItem(false);
 
+            dispatch(apiActions.fetch_projects());
             fetchDocuments();
         })
         .catch((error) => {
@@ -770,16 +780,7 @@ const P02_C09_MANAGE_DOCUMENTS = (props) => {
         let documents = [...originalDocuments];
 
         // 2 -
-        documents.sort((a, b) => {
-            let deadline_a = null;
-            let deadline_b = null;
-
-            a.document_deadline_second != null ? deadline_a = a.document_deadline_second : deadline_a = a.document_deadline;
-            b.document_deadline_second != null ? deadline_b = b.document_deadline_second : deadline_b = b.document_deadline;
-
-            return moment(deadline_a) - moment(deadline_b);
-            // return moment(a.document_deadline) - moment(b.document_deadline);
-        });
+        documents.sort(compareDeadlines);
 
         // 3 - 
         set_documents_localStateFormat([...documents]);
@@ -805,16 +806,7 @@ const P02_C09_MANAGE_DOCUMENTS = (props) => {
         let documents = [...documents_localStateFormat];
 
         // 2 -
-        documents.sort((a, b) => {
-            let deadline_a = null;
-            let deadline_b = null;
-
-            a.document_deadline_second != null ? deadline_a = a.document_deadline_second : deadline_a = a.document_deadline;
-            b.document_deadline_second != null ? deadline_b = b.document_deadline_second : deadline_b = b.document_deadline;
-
-            return moment(deadline_b) - moment(deadline_a);
-            // return moment(a.document_deadline) - moment(b.document_deadline);
-        });
+        documents.sort((a, b) => compareDeadlines(a, b, -1));
 
         // 3 - 
         set_documents_localStateFormat([...documents]);
@@ -830,12 +822,8 @@ const P02_C09_MANAGE_DOCUMENTS = (props) => {
         set_icon_sortDocStatusDescending(false);
     }
 
-    const updateItem = (item, index) => {
-        // 1 - update item in backend 
-        // 2 - update item in local state
-        // 3 - update item in redux store
-        console.log('updateItem function');
-
+    const updateItem = (selected) => {
+        const item = { ...selected };
         item.document_name = document.getElementById('name').value;
         item.document_number = document.getElementById('number').value;
         item.document_revision = document.getElementById('revision').value;
@@ -884,42 +872,26 @@ const P02_C09_MANAGE_DOCUMENTS = (props) => {
                 project: activeProject.id,
             }
         })
-        .then((response => {
-            // 2 - 
-            let updatedDocuments = [...documents_localStateFormat];
-            updatedDocuments.splice(index, 1, item)
-            set_documents_localStateFormat([...updatedDocuments]);
-
-            // 3 - 
-            let updateDocument_inReduxState = {
-                id: response.data.id,
-                acceptance_status: response.data.acceptance_status,
-                project_id: response.data.project
-            }
-
-            let updatedProject = {...activeProject};
-            let updateDocuments_inReduxState = [...updatedProject.documents];
-            let index_inReduxState = updateDocuments_inReduxState.findIndex(elem => elem.id === item.document_id);
-
-            updateDocuments_inReduxState.splice(index_inReduxState, 1, updateDocument_inReduxState);
-
-            updatedProject.documents = [...updateDocuments_inReduxState];
-
-            dispatch(apiActions.update_project(updatedProject));
-
-            // set_monuments([...monuments]);
-
-            set_showSpinner_CreateUpdateItem(false);
-        }))
-        .catch((error) => {
-            console.log("error: ", error);
-
-            let message = error.message + "\n" + error.response.data;
-
-            alert(message);
-
-            set_showSpinner_CreateUpdateItem(false);
+        .then(({ data }) => {
+            const saved = {
+                ...item,
+                document_deadline: data.deadline,
+                document_deadline_second: data.deadline_second,
+                document_last_status_update: data.last_status_update,
+                document_monuments: data.monuments,
+                document_status: data.task?.status ?? item.document_status
+            };
+            set_selectedItem(saved);
+            set_documents_localStateFormat(rows => {
+                const updated = rows.map(row => row.document_id === saved.document_id ? saved : row);
+                if (icon_sortDeadlineAscending) updated.sort(compareDeadlines);
+                if (icon_sortDeadlineDescending) updated.sort((a, b) => compareDeadlines(a, b, -1));
+                return updated;
+            });
+            dispatch(apiActions.documentSaved(data));
         })
+        .catch(error => alert(error.response?.data?.detail || error.message))
+        .finally(() => set_showSpinner_CreateUpdateItem(false));
     }
 
     const updateFilterMilestones = (item) => {
@@ -1199,7 +1171,7 @@ const P02_C09_MANAGE_DOCUMENTS = (props) => {
                             }
 
                             if (!filtered) {
-                                return <tr key={Math.random() * 100000}>
+                                return <tr key={document.document_id}>
                                     <td>{document.document_id}</td>
                                     <td>{document.document_name}</td>
                                     <td style={documentStyle}>{document.document_number}</td>
@@ -1502,7 +1474,7 @@ const P02_C09_MANAGE_DOCUMENTS = (props) => {
                                 className='p02-c09-button' 
                                 value={updateMode ? 'Update' : 'Create'} 
                                 onClick={updateMode ? 
-                                    () => updateItem(selectedItem, selectedItemIndex) 
+                                    () => updateItem(selectedItem)
                                     : 
                                     createNewItem} 
                             />
