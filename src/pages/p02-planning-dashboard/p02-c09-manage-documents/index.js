@@ -1001,7 +1001,7 @@ const P02_C09_MANAGE_DOCUMENTS = (props) => {
             <div className='p02-c09-content window-body'>
                 <table>
                     <thead>
-                        <ColumnHeaders labels={["id", "name", "number", "revision", "deadline 1", "deadline 2", "sent on", "document status", "last update", "comment", "author", "milestone", "milestone deadline", "task status", "actions"]}>
+                        <ColumnHeaders ready={!showSpinner_FetchingDocuments} labels={["id", "name", "number", "revision", "deadline 1", "deadline 2", "sent on", "document status", "last update", "comment", "author", "milestone", "milestone deadline", "task status", "actions"]}>
                             <th>id
                                 <div className='p02-c09-icon'>
                                     {/* <img src={arrow_up} alt='' className='p02-c09-img-inactive' ></img> */}

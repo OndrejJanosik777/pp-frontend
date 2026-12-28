@@ -54,3 +54,23 @@ test('ignores right clicks, limits shrinking and stops on cancellation', () => {
     pointer(handles[0], 'pointermove', 130);
     expect(list.style.getPropertyValue('--list-tracks')).toBe('24px 100px 150px');
 });
+
+test('double click fits all columns to the widest cells and group headings', () => {
+    const { list, handles, filter } = setup();
+    const button = screen.getByRole('button', { name: 'Fit all columns' });
+    const cells = list.querySelectorAll('td');
+    cells[1].getBoundingClientRect = () => ({ width: 185.2 });
+    list.querySelector('.column-groups').cells[1].getBoundingClientRect = () => ({ width: 190 });
+    fireEvent.click(button);
+    expect(list.hasAttribute('data-column-widths')).toBe(false);
+    fireEvent.doubleClick(button);
+    expect(list.style.getPropertyValue('--list-tracks')).toBe('58px 188px 190px');
+    expect(list.style.getPropertyValue('--group-tracks')).toBe('246px 190px');
+    expect(list.classList.contains('measuring-columns')).toBe(false);
+    expect(filter).not.toHaveBeenCalled();
+    fireEvent.doubleClick(handles[1]);
+    expect(list.style.getPropertyValue('--list-tracks')).toBe('58px 100px 190px');
+    cells[1].getBoundingClientRect = () => ({ width: 50 });
+    fireEvent.keyDown(button, { key: 'Enter' });
+    expect(list.style.getPropertyValue('--list-tracks')).toBe('58px 108px 190px');
+});

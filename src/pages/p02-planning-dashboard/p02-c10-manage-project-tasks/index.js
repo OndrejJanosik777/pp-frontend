@@ -40,7 +40,7 @@ const P02_C10_MANAGE_PROJECT_TASKS = (props) => {
     // const [baseUrl, setBaseUrl] = useState(getBaseUrl());
     const [token, setToken] = useState("Bearer " + localStorage.getItem('PP-token'));
     //
-    const [tasks, set_tasks] = useState([]);
+    const [tasks, set_tasks] = useState(null);
     const [taskTypes, set_taskTypes] = useState([]);
     const [certificationDocuments, set_certificationDocuments] = useState([]);
     const [certificationDocumentsNoTask, set_certificationDocumentsNoTask] = useState([]);
@@ -412,7 +412,7 @@ const P02_C10_MANAGE_PROJECT_TASKS = (props) => {
                             <th>document</th>
                             <th>possible</th>
                         </tr>
-                        <ColumnHeaders groups={[4, 2, 2, 1, 3, 1]} labels={["task id", "task type", "task status", "task deadline", "milestone deadline", "milestone name"]}>
+                        <ColumnHeaders ready={tasks !== null} groups={[4, 2, 2, 1, 3, 1]} labels={["task id", "task type", "task status", "task deadline", "milestone deadline", "milestone name"]}>
                             <th>id</th>
                             <th>type</th>
                             <th>status (%)</th>
@@ -430,7 +430,7 @@ const P02_C10_MANAGE_PROJECT_TASKS = (props) => {
                     </thead>
                     <tbody>
                         {/* TODO:  */}
-                        {tasks.map((task, index) => {
+                        {tasks?.map((task, index) => {
                             let certificationDocument = undefined;
 
                             if (task.certification_document !== null) {

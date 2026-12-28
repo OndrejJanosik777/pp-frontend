@@ -1,3 +1,4 @@
+import useMobile from '../../components/useMobile';
 import ColumnHeaders from '../../components/ColumnHeaders';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
@@ -73,6 +74,7 @@ function ColumnFilter({ column, title, rows, filter, onChange, close }) {
 
 export default function Documents() {
     const dispatch = useDispatch();
+    const mobile = useMobile();
     const baseUrl = useSelector(state => state.api.baseUrl);
     const [extendedSideBar, set_extendedSideBar] = useState(false);
     const [documents, setDocuments] = useState([]);
@@ -115,12 +117,45 @@ export default function Documents() {
     const visible = documents.filter(row => entries.every(([key, filter]) =>
         matches(valueOfField(row, key), filter)));
 
+    const mobileColumn = columns.find(([key]) => key === open);
+    const fieldName = ([key, label]) => {
+        const group = key.startsWith('project') ? 'Project' : key.startsWith('document_cm') ? 'Milestone' : 'Document';
+        return group + ' ' + label;
+    };
     return <div className="p03-documents">
         <C01_NAVBAR />
         <C02_SIDEBAR extendedSideBar={extendedSideBar} set_extendedSideBar={set_extendedSideBar} />
         <div className="p03-center-section">
             <div className="p03-main-section" id="main-section">
                 <div className="p03-content">
+                    {mobile ? <>
+                        <div className="mobile-filters" ref={activeHeader}>
+                            <div className="mobile-line">
+                                <strong>{visible.length} / {documents.length} documents</strong>
+                                <button disabled={!entries.length} onClick={() => { setFilters({}); setOpen(null); }}>Clear filters</button>
+                            </div>
+                            <select aria-label="Filter by" value={open || ''} onChange={e => setOpen(e.target.value || null)}>
+                                <option value="">Filter by… {entries.length ? '(' + entries.length + ' active)' : ''}</option>
+                                {columns.map(column => <option key={column[0]} value={column[0]}>
+                                    {fieldName(column)}{filters[column[0]] ? ' ✓' : ''}
+                                </option>)}
+                            </select>
+                            {mobileColumn && <ColumnFilter key={open} column={mobileColumn} title={fieldName(mobileColumn)}
+                                rows={documents} filter={filters[open] || {}} onChange={filter => changeFilter(open, filter)}
+                                close={() => setOpen(null)} />}
+                        </div>
+                        {visible.map((row, i) => <article className="mobile-card" key={row.document_id + '-' + i}>
+                            <div className="mobile-line"><strong>{row.project_number}</strong><span>{row.document_acceptance_status}</span></div>
+                            <h2>{row.document_name || row.document_number}</h2>
+                            <p>{row.document_number} · {display(row.document_deadline, true) || 'No deadline'}</p>
+                            <details><summary>Document details</summary>
+                                <dl>{columns.map(column => <div key={column[0]}>
+                                    <dt>{fieldName(column)}</dt><dd>{display(valueOfField(row, column[0]), column[2]) || '–'}</dd>
+                                </div>)}</dl>
+                            </details>
+                        </article>)}
+                        {!visible.length && !!entries.length && <p>No matching documents</p>}
+                    </> : <>
                     <table className="p03-table-01">
                         <thead>
                             <tr className="column-groups">
@@ -167,6 +202,7 @@ export default function Documents() {
                                 <tr><td className="empty">No matching documents</td></tr>}
                         </tbody>
                     </table>
+                    </>}
                 </div>
             </div>
         </div>

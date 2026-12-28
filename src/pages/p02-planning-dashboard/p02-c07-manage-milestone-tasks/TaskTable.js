@@ -1,3 +1,4 @@
+import FitColumns, { fittedWidths } from '../../../components/FitColumns';
 import React, { useRef, useState } from 'react';
 
 const groups = [
@@ -23,6 +24,14 @@ export default function TaskTable({ children }) {
     const [widths, setWidths] = useState(() => columns.map(column => column.width));
     const drag = useRef(null);
     const commentHeader = useRef(null);
+
+    function fitAll() {
+        const header = commentHeader.current.parentElement;
+        const measured = fittedWidths(header, groups.map(([, fields]) => fields.length));
+        const fitted = measured.map((width, i) => Math.max(width, columns[i].min));
+        setWidths(fitted);
+        return fitted;
+    }
 
     function resize(index, width) {
         // Keep the divider under the pointer when a later column grows.
@@ -63,11 +72,12 @@ export default function TaskTable({ children }) {
 
     return <table style={{ '--task-columns': tracks.join(' '), minWidth }}>
         <thead>
-            <tr>{groups.map(([name, fields], i) =>
+            <tr className="column-groups">{groups.map(([name, fields], i) =>
                 <th key={i} colSpan={fields.length} style={{ gridColumn: 'span ' + fields.length }}>{name}</th>
             )}</tr>
             <tr>{columns.map((column, i) =>
                 <th key={column.label} scope="col" ref={i === flexible ? commentHeader : null}>
+                    {i === 0 && <FitColumns onFit={fitAll} />}
                     {column.name}
                     <span className="task-column-resizer" role="separator" aria-orientation="vertical"
                         aria-label={'Resize ' + column.label} tabIndex={0}

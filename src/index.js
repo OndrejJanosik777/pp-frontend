@@ -17,6 +17,7 @@ import P08_MATERIAL_DATABASE from './pages/p08-material-database';
 import reportWebVitals from './reportWebVitals';
 import store from './app/store/store';
 import { Provider } from 'react-redux';
+import './mobile.scss';
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 

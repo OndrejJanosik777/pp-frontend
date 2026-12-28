@@ -1,3 +1,4 @@
+import useMobile from '../../components/useMobile';
 import ColumnHeaders from '../../components/ColumnHeaders';
 import React, { Component } from 'react';
 import { useState, useEffect, useRef } from 'react';
@@ -24,6 +25,8 @@ import P04_C01_MANAGE_EMPLOYEES from './p04-c01-manage-employees';
 const tempEmployees = require('./data');
 
 const P04_EMPLOYEES = (props) => {
+    const mobile = useMobile();
+    const [search, setSearch] = useState('');
     const getBaseUrl = () => {
         if (!process.env.NODE_ENV || process.env.NODE_ENV === 'development') {
             // dev code
@@ -228,6 +231,41 @@ const P04_EMPLOYEES = (props) => {
                     />
                     :
                     ""}
+                {mobile ? <>
+                    <div className="mobile-tools">
+                        <input type="search" aria-label="Search employees" placeholder="Search employees" value={search}
+                            onChange={event => setSearch(event.target.value)} />
+                        {userPermissions.includes('all_permissions') && <button onClick={() => {
+                            set_selectedEmployee(undefined);
+                            set_manageEmployees_modalToogle(true);
+                        }}>Add employee</button>}
+                    </div>
+                    <div className="mobile-projects">
+                        {employees.filter(({ user, employee_initials, department }) =>
+                            [user.username, user.first_name, user.last_name, user.email, department, employee_initials]
+                                .join(' ').toLowerCase().includes(search.trim().toLowerCase())
+                        ).map(employee => <article className="mobile-card" key={employee.id}>
+                            <div className="mobile-line"><strong>{employee.employee_initials}</strong><span>{employee.department}</span></div>
+                            <h2>{employee.user.first_name} {employee.user.last_name}</h2>
+                            <p>{employee.user.username} · {employee.pensum}%</p>
+                            <p>{employee.user.email}</p>
+                            <details>
+                                <summary>Permissions</summary>
+                                <p>{employee.user.groups.map(group => group.name.replaceAll('_', ' ')).join(', ') || 'None'}</p>
+                                <p>{employee.comment}</p>
+                                {userPermissions.includes('all_permissions') && <div className="milestone-actions">
+                                    <button onClick={() => {
+                                        set_selectedEmployee(employee);
+                                        set_manageEmployees_modalToogle(true);
+                                    }}>Edit employee</button>
+                                    <button onClick={() => {
+                                        if (window.confirm('Delete employee ' + employee.user.username + '?')) deleteEmployee(employee);
+                                    }}>Delete</button>
+                                </div>}
+                            </details>
+                        </article>)}
+                    </div>
+                </> : <>
                 <div className='p04-nav-bar'>
                     <div className='p04-nav-bar-left'>
                         {/* <img 
@@ -527,6 +565,7 @@ const P04_EMPLOYEES = (props) => {
                         </tbody>
                     </table>
                 </div>
+                </>}
             </div>
         </div>
     </div> );

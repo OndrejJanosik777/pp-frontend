@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="318" height="40" viewBox="0 0 318 40" role="img" aria-labelledby="title">
+  <title id="title">Chillout with Project Planning</title>
+  <g transform="translate(20 20)">
+    <g fill="#3d4748">
+      <path id="corner" d="M-12.99-7.5 0-15 5.2-12 0-9-7.8-4.5-7.8 1.5-12.99-1.5Z"/>
+      <use href="#corner" transform="rotate(120)"/>
+      <use href="#corner" transform="rotate(240)"/>
+    </g>
+    <g fill="#58b83d">
+      <rect x="-6.1" y="-5.2" width="8.2" height="2.8" rx=".65"/>
+      <rect x="-4.2" y="-1.4" width="8.4" height="2.8" rx=".65"/>
+      <rect x="-2.1" y="2.4" width="8.2" height="2.8" rx=".65"/>
+    </g>
+  </g>
+  <text x="43" y="27" fill="#3d4748" font-family="Century Gothic, Avenir Next, Arial, sans-serif" font-size="21" letter-spacing="-.45" textLength="270" lengthAdjust="spacingAndGlyphs">Chillout with Project Planning</text>
+</svg>

@@ -1,3 +1,4 @@
+import DocumentDeadline from './DocumentDeadline';
 import ContextMenu from '../ContextMenu';
 import React, { Component, useCallback, useRef } from 'react';
 import { useState, useEffect } from 'react';
@@ -7,6 +8,12 @@ import './index.scss';
 import moment from 'moment';
 import * as apiActions from '../../../../../app/features/api/apiSlice';
 import * as dashboardSliceActions from '../../../../../app/features/dashboardSlice';
+
+const statusOptions = [
+    { label: 'In Work', status: 50 },
+    { label: 'Under Review', status: 75 },
+    { label: 'complete task', status: 100 },
+];
 
 const P02_C02_C01_TASK_TAG = (props) => {
     const dispatch = useDispatch();
@@ -21,7 +28,6 @@ const P02_C02_C01_TASK_TAG = (props) => {
     const [initialOffsetTask, set_initialOffsetTask] = useState(0);   // task offset in px from milestone
     const [difference, set_difference] = useState(0);
     const [taskWidth, set_taskWidth] = useState(0);
-    const [delta_days_task_start_doc_deadline, set_delta_days_task_start_doc_deadline] = useState(0);
     const [taskIsMoving, set_taskIsMoving] = useState(false);   
     const [task_label, set_task_label] = useState('task label...');
     const [taskDisplayed, set_taskDisplayed] = useState(true)
@@ -37,7 +43,6 @@ const P02_C02_C01_TASK_TAG = (props) => {
         // console.log('difference: ', difference);
         // console.log('leftOffsetMilestone: ', leftOffsetMilestone);
         // console.log('taskWidth: ', taskWidth);
-        // console.log('delta_days_task_start_doc_deadline: ', delta_days_task_start_doc_deadline);
     }
 
     React.useLayoutEffect(() => {
@@ -45,14 +50,11 @@ const P02_C02_C01_TASK_TAG = (props) => {
         let milestoneDeadline = moment(props.milestone_item.date);
         let difference = taskDeadline.diff(milestoneDeadline, "days");
         let taskWidth = Math.ceil(props.task.task_estimated_hours / 8);
-        let taskStart = moment(props.task.task_deadline).subtract(taskWidth, 'days');
-        let delta_days_task_start_doc_deadline = taskStart.diff(props.task.document_deadline, "days");
 
         set_offsetTask((difference - taskWidth) * 16);
         set_initialOffsetTask((difference - taskWidth) * 16);
         set_difference(difference);
         set_taskWidth(taskWidth);
-        set_delta_days_task_start_doc_deadline(delta_days_task_start_doc_deadline);
 
         create_task_label(props.task);
     }, [task, props.milestone_item.date]);
@@ -125,8 +127,16 @@ const P02_C02_C01_TASK_TAG = (props) => {
         }
     }
 
+    const taskLeft = leftOffsetMilestone + offsetTask;
+    // Anchor the red line to the calendar, independent of the moving task container.
+    const documentLeft = React.useMemo(() => {
+        if (!task.document_deadline) return null;
+        const days = moment(task.document_deadline).diff(props.milestone_item.date, 'days');
+        return props.milestoneDateLeft + days * 16 + 5;
+    }, [task.document_deadline, props.milestone_item.date, props.milestoneDateLeft]);
+
     const TaskTag = {
-        marginLeft: `${leftOffsetMilestone + offsetTask}px`,
+        marginLeft: `${taskLeft}px`,
         marginTop: `${10 * index - 10 * milestone_item.tasks.length}px`,
     }
 
@@ -157,6 +167,24 @@ const P02_C02_C01_TASK_TAG = (props) => {
         lineHeight: '9px',
     }
 
+    const [savingStatus, setSavingStatus] = useState(false);
+    const canEdit = userPermissions.some(group => ['all_permissions', 'edit_task'].includes(group.name));
+    const currentStatus = Number(task.task_status_percentage);
+
+    async function changeStatus(status) {
+        if (!canEdit || currentStatus === status || savingStatus) return;
+        setSavingStatus(true);
+        try {
+            await axios.patch(baseUrl + '/company/tasks/' + task.task_id + '/',
+                { status }, { headers: { Authorization: token } });
+            dispatch(apiActions.taskStatusChanged({ taskId: task.task_id, status }));
+        } catch (error) {
+            alert(error.response?.data?.detail || error.message);
+        } finally {
+            setSavingStatus(false);
+        }
+    }
+
     const task_contextMenuClicked = (event) => {
         event.preventDefault();
 
@@ -169,14 +197,6 @@ const P02_C02_C01_TASK_TAG = (props) => {
     }
 
 
-    const style_document_deadline = {
-        height: '14px',
-        position: 'absolute',
-        top: '-2px',
-        left: '5px',
-        left: `${5 - delta_days_task_start_doc_deadline * 16}px`,
-        borderLeft: '2px solid red',
-    }
 
     const create_task_label = (task) => {
         let lab = '';
@@ -201,7 +221,12 @@ const P02_C02_C01_TASK_TAG = (props) => {
                 style={ taskDisplayed ? TaskTag : TaskTagHidden }
                 className='p02-c05-c01-task-tag'
                 // onClick={() => showState()}
-                onContextMenu={(e) => task_contextMenuClicked(e)}
+                onContextMenu={task_contextMenuClicked}
+                onClick={props.mobile ? event => {
+                    if (event.currentTarget.contains(event.target) && !event.target.closest('.p02-c05-c01-document-deadline')) {
+                        task_contextMenuClicked(event);
+                    }
+                } : undefined}
                 title={
                     props.task.document_deadline !== null ?
                     `document deadline: \n${moment(props.task.document_deadline).format('DD-MMM-YYYY')}` :
@@ -232,9 +257,15 @@ const P02_C02_C01_TASK_TAG = (props) => {
                                 edit document</span>
                         </li>
                     }
-                    <li className='p02-c05-c01-context-task-item'>
-                        <span className='p02-c05-c01-task-badge'>complete task</span>
-                    </li>
+                    {canEdit && statusOptions.map(({ label, status }) => (
+                        <li key={status} className="p02-c05-c01-context-task-item">
+                            <button type="button" className="p02-c05-c01-task-badge"
+                                disabled={currentStatus === status || savingStatus}
+                                onClick={() => changeStatus(status)}>
+                                {label}<span aria-hidden="true">{status}%</span>
+                            </button>
+                        </li>
+                    ))}
                     <li className='p02-c05-c01-context-task-item'>
                         <span className='p02-c05-c01-task-badge'>delete task</span>
                     </li>
@@ -242,22 +273,22 @@ const P02_C02_C01_TASK_TAG = (props) => {
                 {/* TASK BAR */}
                 <div 
                     className='p02-c05-c01-task-bar'
-                    {...(!taskIsMoving && props.taskDrag.source(props.task, props.milestone_item.id, props.project))}
+                    {...(!props.mobile && !taskIsMoving && props.taskDrag.source(props.task, props.milestone_item.id, props.project))}
                     style={TaskBar}
-                    onClick={(e) => taskClicked(e)}
+                    onClick={props.mobile ? undefined : taskClicked}
                 >
                 {/* BAR PROGRESS */}
                 <div 
                     className='p02-c05-c01-bar-progress'
                     style={BarProgress}
-                    onClick={(e) => taskClicked(e)}
+                    onClick={props.mobile ? undefined : taskClicked}
                 ></div>
                 </div>
                 {/* DOCUMENT DEADLINE -  */}
                 <div
                     onClick={() => showState()}
                     className='p02-c05-c01-task-label'
-                    {...(!taskIsMoving && props.taskDrag.source(props.task, props.milestone_item.id, props.project))}
+                    {...(!props.mobile && !taskIsMoving && props.taskDrag.source(props.task, props.milestone_item.id, props.project))}
                     style={TaskLabel}
                     >
                         {task_label}
@@ -277,10 +308,10 @@ const P02_C02_C01_TASK_TAG = (props) => {
                     }} */}
                 </div>
                 {/* DOCUMENT DEADLINE - RED LINE */}
-                {props.task.document_deadline !== null ?
-                    <div style={style_document_deadline}></div> :
-                    <div></div>
-                }
+                {task.document_deadline && <DocumentDeadline
+                    projectId={props.project.id} task={task} disabled={taskIsMoving}
+                    left={documentLeft - taskLeft}
+                />}
     </div> );
 }
  

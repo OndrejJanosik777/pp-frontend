@@ -396,6 +396,7 @@ const P02_C05_PROJECT = (props) => {
                 // console.log('drawing milestone items: ', index)
  
                 return < P02_C05_C01_MILESTONE_TAG
+                    mobile={props.mobile}
                     taskDrag={props.taskDrag}
                     key={milestone_item.id}
                     project={props.project}

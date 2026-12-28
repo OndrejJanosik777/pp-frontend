@@ -56,3 +56,21 @@
         &:hover, &:focus-visible, &:active { background-color: #a4d4ff; }
     }
 }
+
+.resizable-window .window-sizing-probe {
+    position: absolute !important;
+    top: 0;
+    left: 0;
+    visibility: hidden !important;
+    opacity: 0;
+    pointer-events: none;
+    width: max-content !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    white-space: nowrap;
+
+    table { width: max-content !important; }
+    td { width: auto !important; }
+}

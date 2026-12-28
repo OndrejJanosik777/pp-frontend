@@ -1,0 +1,29 @@
+thead tr th > button.fit-all-columns {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 15px;
+    margin: 0 auto;
+    padding: 0;
+    border: 0;
+    border-radius: 2px;
+    color: #34536d;
+    background: #e1ecf5;
+    cursor: pointer;
+    user-select: none;
+    &:hover, &:focus-visible { background: #b9daf4; }
+}
+
+// Temporarily remove width constraints without changing the cell's contents.
+.measuring-columns > table > :is(thead, tbody) > tr {
+    display: flex !important;
+    width: max-content !important;
+    > :is(th, td) {
+        flex: none !important;
+        width: max-content !important;
+        max-width: none !important;
+        white-space: nowrap !important;
+        overflow-wrap: normal !important;
+    }
+}

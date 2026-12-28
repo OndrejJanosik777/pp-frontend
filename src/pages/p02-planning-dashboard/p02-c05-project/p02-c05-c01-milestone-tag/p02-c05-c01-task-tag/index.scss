@@ -13,8 +13,25 @@
         height: 14px;
         position: absolute;
         top: -2px;
-        left: 5px;
-        border-left: 2px solid red;
+        width: 10px;
+        margin-left: -4px;
+        z-index: 2;
+        touch-action: none;
+        user-select: none;
+        background: linear-gradient(red, red) center / 2px 100% no-repeat;
+
+        span {
+            position: absolute;
+            bottom: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            white-space: nowrap;
+            background: #8e1c22;
+            color: white;
+            padding: 3px 6px;
+            border-radius: 3px;
+            pointer-events: none;
+        }
     }
 
     .box-container {
@@ -39,7 +56,7 @@
         height: fit-content;
         // width: 100%;
         // left: -80px;
-        width: 86px;
+        width: 120px;
         line-height: normal;
         list-style-type: none;
         background-color: rgb(153, 153, 173);
@@ -52,6 +69,18 @@
             // width: 90px;
             color: white;
             // list-style-type: none;
+
+            button.p02-c05-c01-task-badge {
+                display: flex;
+                justify-content: space-between;
+                width: 100%;
+                background: none;
+                border: 0;
+                color: inherit;
+                padding: 0;
+                font: inherit;
+                &:disabled { opacity: .55; cursor: default; background: none; }
+            }
 
             .p02-c05-c01-task-badge {
                 min-width: 40px;

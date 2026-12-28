@@ -41,3 +41,16 @@ test('resizing a document column keeps the comment width steady', () => {
     fireEvent.doubleClick(comment);
     expect(screen.getByRole('table').style.getPropertyValue('--task-columns')).toContain('1fr) 85px');
 });
+
+test('auto-fit measures task comments and leaves the action buttons accessible', () => {
+    const { container } = render(<TaskTable><tr>
+        {Array.from({ length: 14 }, (_, i) => <td key={i}>{i}</td>)}
+    </tr></TaskTable>);
+    const cells = container.querySelectorAll('td');
+    cells[9].getBoundingClientRect = () => ({ width: 333 });
+    cells[13].getBoundingClientRect = () => ({ width: 52 });
+    fireEvent.doubleClick(screen.getByRole('button', { name: 'Fit all columns' }));
+    const tracks = screen.getByRole('table').style.getPropertyValue('--task-columns').split(' ');
+    expect(tracks[9]).toBe('335px');
+    expect(tracks[13]).toBe('65px');
+});

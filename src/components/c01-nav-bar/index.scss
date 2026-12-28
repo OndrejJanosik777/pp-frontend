@@ -17,7 +17,11 @@
         align-items: center;
 
         .c01-logo {
-            height: initial;
+            width: 318px;
+            max-width: 42vw;
+            height: 40px;
+            object-fit: contain;
+            object-position: left center;
     
             &:hover {
                 cursor: pointer;
@@ -44,7 +48,7 @@
             }
     
             .c01-textbox {
-                width: 160px;
+                width: clamp(52px, calc(25vw - 78px), 160px);
                 height: 20px;
             }
     

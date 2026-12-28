@@ -202,7 +202,7 @@ const P02_C05_C01_MILESTONE_TAG = (props) => {
                     }
                     title={props.milestone_item.milestone_item_type.name + '\n' + moment(props.milestone_item.date).format('D-MMM-YYYY')}
                     onContextMenu={(e) => contextMenuClicked(e)}
-                    onClick={ userPermissions.findIndex(elem => elem.name === "all_permissions" || elem.name === "edit_milestone_item" ) !== -1 ? 
+                    onClick={ props.mobile ? contextMenuClicked : userPermissions.findIndex(elem => elem.name === "all_permissions" || elem.name === "edit_milestone_item" ) !== -1 ?
                     (e) => mouseOverMilestoneClicked(e) :
                     () => console.log('no permission to edit milestone') }
                 >
@@ -291,9 +291,11 @@ const P02_C05_C01_MILESTONE_TAG = (props) => {
                         task = {task}
                         // 
                         index = {index}
-                        leftOffsetMilestone = {leftOffset_milestone}
+                        leftOffsetMilestone={leftOffset_milestone}
+                        milestoneDateLeft={initialLeftOffset}
                         // updateTaskDeadline = {updateTaskDeadline}
                         userPermissions = {userPermissions}
+                        mobile={props.mobile}
                         taskDrag={props.taskDrag}
                     />
                 </div>

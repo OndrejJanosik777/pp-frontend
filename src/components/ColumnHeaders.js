@@ -1,9 +1,12 @@
+import { FitWindowContext } from './ResizableWindow';
+import FitColumns, { fittedWidths } from './FitColumns';
 import React, { useRef } from 'react';
 import './ColumnHeaders.scss';
 
 // Some lists use separate tables for their group headings, headings and rows.
 // Share the measured grid on their common scroll container.
-export default function ColumnHeaders({ children, groups, labels = [] }) {
+export default function ColumnHeaders({ children, groups, labels = [], ready = true }) {
+    const dialog = React.useContext(FitWindowContext);
     const row = useRef(null);
     const drag = useRef(null);
     const layout = useRef(null);
@@ -17,11 +20,25 @@ export default function ColumnHeaders({ children, groups, labels = [] }) {
         return { defaults: widths, widths: [...widths] };
     }
 
+    function fitAll() {
+        if (!layout.current) layout.current = measure();
+        const fitted = fittedWidths(row.current, groups);
+        layout.current.widths = fitted;
+        applyWidths();
+        return fitted;
+    }
+
     function resize(index, width) {
-        const container = row.current.closest('table').parentElement;
+        if (dialog) dialog.autoFitPending.current = false;
         if (!layout.current) layout.current = measure();
         const { defaults, widths } = layout.current;
         widths[index] = width === undefined ? defaults[index] : Math.max(24, Math.round(width));
+        applyWidths();
+    }
+
+    function applyWidths() {
+        const container = row.current.closest('table').parentElement;
+        const { defaults, widths } = layout.current;
         if (widths.every((value, i) => value === defaults[i])) {
             layout.current = null;
             container.removeAttribute('data-column-widths');
@@ -66,7 +83,7 @@ export default function ColumnHeaders({ children, groups, labels = [] }) {
         {React.Children.toArray(children).map((cell, i) => {
             const content = cell.props.children;
             const name = labels[i] || (typeof content === 'string' ? content : 'column ' + (i + 1));
-            return React.cloneElement(cell, {}, content,
+            return React.cloneElement(cell, {}, i === 0 && <FitColumns onFit={fitAll} ready={ready} />, content,
                 <span role="separator" aria-orientation="vertical" aria-label={'Resize ' + name}
                     className="column-grip" tabIndex={0}
                     title="Drag to resize. Double-click to reset."

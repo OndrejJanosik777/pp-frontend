@@ -398,7 +398,7 @@ const P02_C06_MANAGE_MILESTONES = (props) => {
             <div className='p02-c06-content window-body'>
                 <table>
                     <thead>
-                        <ColumnHeaders>
+                        <ColumnHeaders ready={milestones_localStateFormat[0]?.milestone_id !== null}>
                             <th>id</th>
                             <th>type</th>
                             <th>name</th>

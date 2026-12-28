@@ -1,4 +1,4 @@
-import { act, render } from '@testing-library/react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import moment from 'moment';
@@ -35,4 +35,49 @@ test('panning keeps the same milestone and task elements and shifts both by one 
         expect(parseFloat(milestone.parentElement.style.paddingLeft)).toBe(start - delta);
     }
     expect(axios).not.toHaveBeenCalled();
+});
+
+test('moving a task keeps its document line on the same calendar day', async () => {
+    const api = { baseUrl: '/api', userProfile: { groups: [{ name: 'edit_task' }] } };
+    const store = configureStore({ reducer: { dashboard, api: () => api } });
+    const date = moment().format('YYYY-MM-DD');
+    const documentDate = moment().add(2, 'days').format('YYYY-MM-DD');
+    const task = { task_id: 3, task_deadline: date, task_estimated_hours: 8,
+        document_id: 4, document_deadline: documentDate, document_number: 'DOC' };
+    function view(item) {
+        const project = {
+            id: 1, monuments: [], cve_lead: null, stress_lead: null, enviromental_lead: null,
+            milestone_items: [{ id: 2, date, milestone_item_type: { short_name: 'M' }, tasks: [item] }]
+        };
+        return <Provider store={store}>
+            <Project project={project} taskDrag={{ target: () => ({}), source: () => ({}) }} />
+        </Provider>;
+    }
+    axios.mockResolvedValue({ data: {} });
+    const { container, rerender } = render(view(task));
+    const bar = container.querySelector('.p02-c05-c01-task-bar');
+    const tag = container.querySelector('.p02-c05-c01-task-tag');
+    const line = container.querySelector('.p02-c05-c01-document-deadline');
+    const taskX = () => parseFloat(tag.style.marginLeft);
+    const lineX = () => taskX() + parseFloat(line.style.left);
+    const start = taskX();
+    const original = lineX();
+    expect(original).toBe((2 - store.getState().dashboard.dateOffset) * 16 + 5);
+    fireEvent.click(bar);
+    for (const dx of [-32, 19, 48]) {
+        fireEvent.mouseMove(window, { clientX: 188 + start + dx });
+        expect(taskX()).toBe(start + dx);
+        expect(lineX()).toBe(original);
+    }
+    expect(axios).not.toHaveBeenCalled();
+    fireEvent.click(bar);
+    const newDate = moment().add(3, 'days').format('YYYY-MM-DD');
+    await waitFor(() => expect(axios).toHaveBeenCalledWith(expect.objectContaining({
+        url: '/api/company/tasks/3/', data: { task_deadline: newDate }
+    })));
+    expect(axios).toHaveBeenCalledTimes(1);
+    rerender(view({ ...task, task_deadline: newDate }));
+    expect(lineX()).toBe(original);
+    act(() => { store.dispatch(set_dateOffset(1)); });
+    expect(lineX()).toBe(original - 16);
 });

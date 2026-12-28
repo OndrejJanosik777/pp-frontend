@@ -51,3 +51,17 @@ test('ignores right clicks, milestone buttons and task drags, and stops on cance
     pointer(area, 'pointermove', 200);
     expect(shift()).toBe(0);
 });
+
+test('the compact timeline shows the available days and pans by a day', () => {
+    const store = configureStore({ reducer: { dashboard } });
+    store.dispatch({ type: 'dashboard/set_displayedDays', payload: 16 });
+    const { container } = render(<Provider store={store}><Timeline mobile /></Provider>);
+    const grid = container.querySelector('.mobile-calendar');
+    expect(grid.querySelectorAll('span')).toHaveLength(16);
+    const before = grid.querySelector('strong').textContent;
+    grid.setPointerCapture = jest.fn();
+    pointer(grid, 'pointerdown', 100);
+    pointer(grid, 'pointermove', 84);
+    pointer(grid, 'pointerup', 84);
+    expect(grid.querySelector('strong').textContent).not.toBe(before);
+});

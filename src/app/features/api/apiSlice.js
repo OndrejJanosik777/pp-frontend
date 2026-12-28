@@ -48,6 +48,27 @@ export const apiSlice = createSlice({
             state.projects = [...action.payload];
         },
         //
+        taskStatusChanged: (state, { payload: { taskId, status } }) => {
+            for (const project of state.projects) {
+                for (const milestone of project.milestone_items) {
+                    const task = milestone.tasks.find(item => item.task_id === taskId);
+                    if (task) {
+                        task.task_status_percentage = status;
+                        return;
+                    }
+                }
+            }
+        },
+        documentDeadlineChanged: (state, { payload }) => {
+            const project = state.projects.find(item => item.id === payload.projectId);
+            for (const milestone of project?.milestone_items || []) {
+                const task = milestone.tasks.find(item => item.document_id === payload.documentId);
+                if (task) {
+                    task.document_deadline = payload.deadline;
+                    return;
+                }
+            }
+        },
         update_project: (state, action) => {
             let index = state.projects.findIndex(elem => elem.id === action.payload.id);
             let updatedProjects = [...state.projects];
@@ -83,6 +104,8 @@ export const {
   fetch_projects,
   update_projects,
   update_project,
+  taskStatusChanged,
+  documentDeadlineChanged,
   set_BaseUrl,
   fetch_Employees,
   update_Employees,

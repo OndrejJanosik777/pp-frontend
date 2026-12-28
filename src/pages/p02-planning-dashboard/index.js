@@ -1,3 +1,5 @@
+import useMobile from '../../components/useMobile';
+import MobileProjects from './MobileProjects';
 import React, { Component } from 'react';
 import { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
@@ -32,6 +34,9 @@ import * as dashboardActions from '../../app/features/dashboardSlice';
 
 const P02_PLANNING_DASHBOARD = () => {
     const dispatch = useDispatch();
+    const mobile = useMobile();
+    const [timeline, setTimeline] = useState(false);
+    const list = mobile && !timeline;
 
     // pick the data from the redux store
     let baseUrl = useSelector(state => state.api.baseUrl);
@@ -75,41 +80,27 @@ const P02_PLANNING_DASHBOARD = () => {
     const [extendedSideBar, set_extendedSideBar] = useState(false);
     // 
 
-    const handleResize = useRef((event) => {
-        console.log('event.target.innerWidth', event.target.innerWidth);
-
-        let availableWidth = event.target.innerWidth;
-        availableWidth = availableWidth - 5 * 16 - 8 * 16 - 4 * 16;
-
-        let daysToDisplay = parseInt(availableWidth / 16);
-        // console.log('daysToDisplay: ', daysToDisplay);
-        set_displayedDays(daysToDisplay);
-        dispatch(dashboardActions.set_displayedDays(daysToDisplay));
-    })
+    useEffect(() => {
+        const resize = () => {
+            const available = window.innerWidth - 8 * 16 - (mobile ? 0 : 64);
+            const count = Math.max(1, Math.floor(available / 16));
+            set_displayedDays(count);
+            dispatch(dashboardActions.set_displayedDays(count));
+        };
+        resize();
+        window.addEventListener('resize', resize);
+        return () => window.removeEventListener('resize', resize);
+    }, [mobile, dispatch]);
 
     // hook to run while loading component
     useEffect(() => {
-        // console.log('dashboard Projects loaded...');
-
-        window.addEventListener('resize', handleResize.current);
-
-        // fetchProjects();
-
-        // fetchMilestoneTypes();
-
-        // fetchTaskTypes();
-
-        // fetching data from backend database to redux store (api)
-            dispatch(apiActions.set_BaseUrl());
-            dispatch(apiActions.fetch_userProfile());
-            dispatch(apiActions.fetch_taskTypes());
-            dispatch(apiActions.fetch_milestoneTypes());
-            dispatch(apiActions.fetch_projects());
-            dispatch(apiActions.fetch_Employees());
-            dispatch(dashboardActions.set_displayedDays(
-            parseInt((window.innerWidth - 8 * 16 - 0 * 16 - 4 * 16) / 16)
-        ));
-    }, []);
+        dispatch(apiActions.set_BaseUrl());
+        dispatch(apiActions.fetch_userProfile());
+        dispatch(apiActions.fetch_taskTypes());
+        dispatch(apiActions.fetch_milestoneTypes());
+        dispatch(apiActions.fetch_projects());
+        dispatch(apiActions.fetch_Employees());
+    }, [dispatch]);
 
     const showState = () => {
         console.log('state of p02-planning-dashboard: ');
@@ -152,6 +143,28 @@ const P02_PLANNING_DASHBOARD = () => {
                     {useSelector(state => state.dashboard.showModal_manageMonuments) ? <P02_C08_MANAGE_MONUMENTS /> : ""}
                     {useSelector(state => state.dashboard.showModal_manageDocuments) ? <P02_C09_MANAGE_DOCUMENTS /> : ""}
                     {useSelector(state => state.dashboard.showModal_manageProjectTasks) ? <P02_C10_MANAGE_PROJECT_TASKS /> : ""}
+                    {mobile && <div className="mobile-switch">
+                        <button aria-pressed={list} onClick={() => setTimeline(false)}>Overview</button>
+                        <button aria-pressed={timeline} onClick={() => setTimeline(true)}>Timeline</button>
+                    </div>}
+                    {mobile && <div className="mobile-tools">
+                        <button onClick={() => dispatch(dashboardActions.set_showModal_manageProjects(true))}>Projects</button>
+                        <select aria-label="Dashboard tools" value="" onChange={event => {
+                            const action = event.target.value;
+                            if (action === 'milestones') dispatch(dashboardActions.set_showModal_manageMilestoneTypes(true));
+                            if (action === 'tasks') dispatch(dashboardActions.set_showModal_manageTaskTypes(true));
+                            if (action === 'reset') dispatch(dashboardActions.reset_dateOffset());
+                        }}>
+                            <option value="" disabled>More actions</option>
+                            <option value="milestones">Milestone Types</option>
+                            <option value="tasks">Task types</option>
+                            <option value="reset">Reset timeline</option>
+                        </select>
+                        <button onClick={() => {
+                            dispatch(dashboardActions.set_spinnerFetchingProjects(true));
+                            dispatch(apiActions.fetch_projects());
+                        }}>Refresh</button>
+                    </div>}
                     <div className='p02-nav-bar'>
                         <div className='p02-nav-bar-left'>
                             <div 
@@ -203,6 +216,7 @@ const P02_PLANNING_DASHBOARD = () => {
                             />
                         </div>
                     </div>
+                    {list ? <MobileProjects projects={projects} /> : <>
                     <main className='p02-main' id="p02-main">
                     {
                         projects.map((project, index) => {
@@ -234,6 +248,7 @@ const P02_PLANNING_DASHBOARD = () => {
                              
                             if (project.displayed) {
                                 return <P02_C05_PROJECT
+                                    mobile={mobile}
                                     taskDrag={taskDrag}
                                     key={project.id}
                                     index={index}
@@ -279,7 +294,7 @@ const P02_PLANNING_DASHBOARD = () => {
                                 onClick={() => dispatch(dashboardActions.set_dateOffset(-30))}
                             >- 30 DAYS</div>
                         </div>
-                        <P02_C01_TIMELINE />
+                        <P02_C01_TIMELINE mobile={mobile} />
                         <div className='p02-timeline-controls-right'>
                             <div 
                                 className='p02-cell-footer clicable starting' 
@@ -298,6 +313,7 @@ const P02_PLANNING_DASHBOARD = () => {
                             >+ 30 DAYS</div>
                         </div>
                     </footer>
+                    </>}
                 </div>
             </div>
         </div>
