@@ -1,3 +1,4 @@
+import MilestoneFilter, { dashboardRows } from './MilestoneFilter';
 import useMobile from '../../components/useMobile';
 import MobileProjects from './MobileProjects';
 import React, { Component } from 'react';
@@ -44,7 +45,12 @@ const P02_PLANNING_DASHBOARD = () => {
 
     // local state of component
     // const [projects, set_projects] = useState([]);
-    const [milestoneTypes, set_milestoneTypes] = useState([]);
+    const [collapsedIds, setCollapsedIds] = useState([]);
+    const toggleProject = id => setCollapsedIds(ids =>
+        ids.includes(id) ? ids.filter(value => value !== id) : [...ids, id]);
+    const [selectedTypes, setSelectedTypes] = useState([]);
+    const filter = <MilestoneFilter projects={projects} selected={selectedTypes} onChange={setSelectedTypes} />;
+    const shown = list ? [] : dashboardRows(projects, selectedTypes);
     const [taskTypes, set_taskTypes] = useState([]);
     const [userPermissions, set_userPermissions] = useState([]);
     // 
@@ -146,6 +152,7 @@ const P02_PLANNING_DASHBOARD = () => {
                     {mobile && <div className="mobile-switch">
                         <button aria-pressed={list} onClick={() => setTimeline(false)}>Overview</button>
                         <button aria-pressed={timeline} onClick={() => setTimeline(true)}>Timeline</button>
+                        {filter}
                     </div>}
                     {mobile && <div className="mobile-tools">
                         <button onClick={() => dispatch(dashboardActions.set_showModal_manageProjects(true))}>Projects</button>
@@ -208,6 +215,7 @@ const P02_PLANNING_DASHBOARD = () => {
                             </div>
                         </div>
                         <div className='p02-nav-bar-right'>
+                            {!mobile && filter}
                             <img 
                                 className='p02-icons' 
                                 onClick={showState}
@@ -216,38 +224,16 @@ const P02_PLANNING_DASHBOARD = () => {
                             />
                         </div>
                     </div>
-                    {list ? <MobileProjects projects={projects} /> : <>
+                    {list ? <MobileProjects projects={projects} selectedTypes={selectedTypes} collapsedIds={collapsedIds} onToggle={toggleProject} /> : <>
                     <main className='p02-main' id="p02-main">
-                    {
-                        projects.map((project, index) => {
-                            let totalTasks = 0;
-                            let completedTasks = 0;
-
-                            project.milestone_items.map((milestoneItem) => {
-                                totalTasks += milestoneItem.tasks.length;
-
-                                milestoneItem.tasks.map((task) => {
-                                    if (task.status === 100) {
-                                        completedTasks += 1;
-                                    }
-                                })
-                            })
-
-                            const middleStyle = {
-                                display: 'flex',
-                                flexDirection: 'column',
-                                height: `${project.milestone_items.length * 50}px`,
-                                minHeight: '10rem',
-                                borderWidth: '1px',
-                                borderColor: 'black',
-                                borderStyle: 'solid',
-                                position: 'relative',
-                                // backgroundColor: 'green',
-                                width: '100%',
-                            }
-                             
-                            if (project.displayed) {
-                                return <P02_C05_PROJECT
+                    {!!selectedTypes.length && !shown.length && <p className="milestone-empty">
+                        No matching milestones. <button onClick={() => setSelectedTypes([])}>Show all</button>
+                    </p>}
+                    {shown.map(({ project, milestones }, index) =>
+                                <P02_C05_PROJECT
+                                    visibleMilestones={milestones}
+                                    collapsed={collapsedIds.includes(project.id)}
+                                    onToggle={toggleProject}
                                     mobile={mobile}
                                     taskDrag={taskDrag}
                                     key={project.id}
@@ -272,9 +258,7 @@ const P02_PLANNING_DASHBOARD = () => {
                                     set_manageDocuments_modalToogle={set_manageDocuments_modalToogle}
                                     set_manageProjectTasks_modalToogle={set_manageProjectTasks_modalToogle}
                                 />
-                            }
-                        })
-                    }
+                    )}
                     </main>
                     <footer className='p02-footer'>
                         <div className='p02-timeline-controls-left'>

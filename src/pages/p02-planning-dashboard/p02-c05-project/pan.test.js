@@ -20,15 +20,23 @@ test('panning keeps the same milestone and task elements and shifts both by one 
         }]
     };
     const { container } = render(<Provider store={store}>
-        <Project project={project} taskDrag={{ target: () => ({}), source: () => ({}) }} />
+        <Project project={project} taskDrag={{ target: () => ({}), source: () => ({ draggable: true }) }} />
     </Provider>);
-    const milestone = container.querySelector('button');
+    const milestone = container.querySelector('.p02-timeline-pan button');
     const task = container.querySelector('.p02-c05-c01-task-tag');
+    const label = task.querySelector('.p02-c05-c01-task-label');
+    expect(label.draggable).toBe(false);
+    expect(task.querySelector('.p02-c05-c01-task-bar').draggable).toBe(true);
+    const selection = window.getSelection();
+    selection.selectAllChildren(label);
+    expect(selection.toString()).toContain('Review');
+    expect(fireEvent.contextMenu(label)).toBe(true);
+    selection.removeAllRanges();
     const before = parseFloat(task.style.marginLeft);
     const start = parseFloat(milestone.parentElement.style.paddingLeft);
     for (const shift of [1, -1]) {
         act(() => { store.dispatch(set_dateOffset(shift)); });
-        expect(container.querySelector('button')).toBe(milestone);
+        expect(container.querySelector('.p02-timeline-pan button')).toBe(milestone);
         expect(container.querySelector('.p02-c05-c01-task-tag')).toBe(task);
         const delta = shift === 1 ? 16 : 0;
         expect(parseFloat(task.style.marginLeft)).toBe(before - delta);

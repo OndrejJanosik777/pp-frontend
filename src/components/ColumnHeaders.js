@@ -10,6 +10,7 @@ export default function ColumnHeaders({ children, groups, labels = [], ready = t
     const row = useRef(null);
     const drag = useRef(null);
     const layout = useRef(null);
+    const manual = useRef(new Set());
 
     function measure() {
         const cells = Array.from(row.current.cells);
@@ -20,15 +21,21 @@ export default function ColumnHeaders({ children, groups, labels = [], ready = t
         return { defaults: widths, widths: [...widths] };
     }
 
-    function fitAll() {
+    function fitAll(growOnly) {
         if (!layout.current) layout.current = measure();
         const fitted = fittedWidths(row.current, groups);
-        layout.current.widths = fitted;
+        if (!growOnly) manual.current.clear();
+        const current = layout.current.widths;
+        const widths = growOnly ? fitted.map((width, i) =>
+            manual.current.has(i) ? current[i] : Math.max(width, current[i])) : fitted;
+        layout.current.widths = widths;
         applyWidths();
-        return fitted;
+        return widths;
     }
 
     function resize(index, width) {
+        if (width === undefined) manual.current.delete(index);
+        else manual.current.add(index);
         if (dialog) dialog.autoFitPending.current = false;
         if (!layout.current) layout.current = measure();
         const { defaults, widths } = layout.current;

@@ -22,7 +22,7 @@ const C01_NAVBAR = () => {
             </svg>
         </button>
         <div className='c01-left-container'>
-            <img className='c01-logo' src={logo} alt='Chillout with Project Planning' />
+            <img className='c01-logo' src={logo} alt='Chillout with project planning' />
             <div className='c01-username'>{useSelector(state => state.api.userProfile.username)}</div>
         </div>
         <div className='c01-right-container'>

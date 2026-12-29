@@ -1,0 +1,56 @@
+.milestone-filter {
+    position: relative;
+    margin-left: auto;
+    font: 12px Helvetica, sans-serif;
+    color: #34536d;
+
+    button {
+        font: inherit;
+        font-weight: 600;
+        color: inherit;
+        background: #edf3f6;
+        border: 1px solid #c6d5df;
+        border-radius: 4px;
+        cursor: pointer;
+        padding: 4px 8px;
+        white-space: nowrap;
+    }
+    .milestone-filter-toggle[data-active=true] { color: white; background: #34536d; }
+    .milestone-filter-panel {
+        position: absolute;
+        top: calc(100% + 3px);
+        right: 0;
+        z-index: 12;
+        width: min(335px, 91vw);
+        background: white;
+        border: 1px solid #c6d5df;
+        border-radius: 6px;
+        box-shadow: 0 5px 15px #20374a26;
+    }
+    .milestone-filter-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 7px 10px;
+        border-bottom: 1px solid #dae3e9;
+        button { flex: none; }
+    }
+    .milestone-filter-options {
+        overflow: auto;
+        max-height: min(48vh, 360px);
+        padding: 4px;
+        label {
+            display: grid;
+            grid-template-columns: 20px minmax(48px, auto) 1fr;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 4px;
+            cursor: pointer;
+            &:hover { background: #edf3f6; }
+        }
+        input { accent-color: #34536d; }
+        span { color: #455761; }
+    }
+}
+.p02-nav-bar-right { display: flex; align-items: center; }
+.milestone-empty { padding: 16px; color: #34536d; }

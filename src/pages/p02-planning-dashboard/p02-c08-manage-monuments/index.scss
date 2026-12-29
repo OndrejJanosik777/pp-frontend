@@ -313,3 +313,24 @@
         }
     }
 }
+.p02-c08-window .monument-batch {
+    padding: 6px 10px 10px;
+    font-size: 12px;
+    border-top: 1px solid #aaa;
+
+    .monument-rows { overflow: auto; max-height: 25vh; }
+    table { width: 100%; border-spacing: 4px; }
+    th { position: sticky; top: 0; background: #f1f1f1; text-align: left; }
+    input, select, button { font: inherit; height: 24px; box-sizing: border-box; }
+    input, select { width: 100%; min-width: 105px; }
+    input[type=number] { width: 62px; min-width: 62px; }
+    button { cursor: pointer; }
+    [role=alert] { color: #982d25; padding: 4px; }
+    .monument-actions {
+        display: flex;
+        gap: 6px;
+        margin: 6px 8px 0 4px;
+        button:first-child { margin-right: auto; }
+        button[type=submit] { background: #34536d; color: white; border: 0; padding: 0 12px; }
+    }
+}

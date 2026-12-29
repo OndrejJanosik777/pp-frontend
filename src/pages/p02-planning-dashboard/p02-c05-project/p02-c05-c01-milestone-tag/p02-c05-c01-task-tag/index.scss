@@ -120,16 +120,8 @@
 
     .p02-c05-c01-task-label {
         padding-left: 2px;
-        // height: 10px;
-        
-        // &:hover {
-        //     font-weight: bold;
-        //     background-color: aquamarine;
-        // }
-
-        // &:hover {
-        //     cursor: pointer;
-        // }
+        cursor: text;
+        user-select: text;
     }
 
 

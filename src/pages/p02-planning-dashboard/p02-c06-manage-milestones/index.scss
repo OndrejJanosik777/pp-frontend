@@ -309,3 +309,27 @@
         }
     }
 }
+.p02-c06-window {
+    .p02-c06-nav-bar-left { display: flex; align-items: center; }
+    .milestone-batch-open { font-size: 11px; white-space: nowrap; cursor: pointer; }
+    .milestone-batch {
+        padding: 6px 10px 10px;
+        font-size: 12px;
+        border-top: 1px solid #aaa;
+        .milestone-batch-rows { overflow: auto; max-height: 30vh; }
+        table { width: 100%; border-spacing: 4px; }
+        th { position: sticky; top: 0; background: #f1f1f1; text-align: left; }
+        input, select, button { font: inherit; height: 24px; box-sizing: border-box; }
+        input, select { width: 100%; min-width: 130px; }
+        select { max-width: 240px; }
+        button { cursor: pointer; }
+        [role=alert] { color: #982d25; padding: 4px; }
+        .milestone-batch-actions {
+            display: flex;
+            gap: 6px;
+            margin: 6px 8px 0 4px;
+            button:first-child { margin-right: auto; }
+            button[type=submit] { background: #34536d; color: white; border: 0; padding: 0 12px; }
+        }
+    }
+}

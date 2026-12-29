@@ -1,3 +1,4 @@
+import MonumentForm from './MonumentForm';
 import ColumnHeaders from '../../../components/ColumnHeaders';
 import ResizableWindow from '../../../components/ResizableWindow';
 import React, { Component } from 'react';
@@ -49,102 +50,25 @@ const P02_C08_MANAGE_MONUMENTS = (props) => {
         console.log('monuments: ', monuments);
     }
 
-    const createNewItem = () => {
-        // 1 - create new item in database
-        // 2 - create new item in redux store (...dispatch updated project to redux store)
-        // 3 - create new item in local component state
-        const part_number = document.getElementById('part_number').value;
-        const name = document.getElementById('name').value;
-        const hours_D = document.getElementById('hours_D').value;
-        const hours_K = document.getElementById('hours_K').value;
-        const hours_S = document.getElementById('hours_S').value;
-        const hours_Z = document.getElementById('hours_Z').value;
-        const substantiation = document.getElementById('substantiation').value;
-
-        set_showSpinner_CreateUpdateItem(true);
-
-        if (part_number === "") {
-            set_showSpinner_CreateUpdateItem(false);
-            return alert('missing input');
+    const [savingBatch, setSavingBatch] = useState(false);
+    const createMonuments = async items => {
+        setSavingBatch(true);
+        try {
+            const { data } = await axios({
+                method: 'post',
+                url: baseUrl + '/company/monuments/batch/',
+                headers: { Authorization: token },
+                data: { project: activeProject.id, items }
+            });
+            const updated = { ...activeProject, monuments: [...monuments, ...data] };
+            dispatch(apiActions.update_project(updated));
+            dispatch(dashboardActions.set_activeProject(updated));
+            set_monuments(updated.monuments);
+            set_createMode(false);
+        } finally {
+            setSavingBatch(false);
         }
-        if (name === "") {
-            set_showSpinner_CreateUpdateItem(false);
-            return alert('missing input');
-        }
-        if (hours_D === "") {
-            set_showSpinner_CreateUpdateItem(false);
-            return alert('missing input');
-        }
-        if (hours_K === "") {
-            set_showSpinner_CreateUpdateItem(false);
-            return alert('missing input');
-        }
-        if (hours_S === "") {
-            set_showSpinner_CreateUpdateItem(false);
-            return alert('missing input');
-        }
-        if (hours_Z === "") {
-            set_showSpinner_CreateUpdateItem(false);
-            return alert('missing input');
-        }
-
-        // 1
-        axios({
-            method: 'post',
-            url: baseUrl + `/company/monuments/`,
-            headers: {
-                "Authorization": token
-            },
-            data: {
-                name: name,
-                part_number: part_number,
-                hours_K: hours_K,
-                hours_S: hours_S,
-                hours_D: hours_D,
-                hours_Z: hours_Z,
-                substantiation: substantiation,
-                project: activeProject.id,
-            }
-        })
-        .then((response => {
-            console.log('monument created succesfully: ', response.data);
-
-            let newMonument = {
-                id: response.data.id,
-                name: response.data.name,
-                part_number: response.data.part_number,
-                hours_K: response.data.hours_K,
-                hours_S: response.data.hours_S,
-                hours_D: response.data.hours_D,
-                hours_Z: response.data.hours_Z,
-                substantiation: response.data.substantiation,
-            }
-
-            let updatedMonuments = [...monuments, newMonument];
-            updatedMonuments.sort((a,b) => a.part_number - b.part_number);
-            
-            
-            // 2
-            let updatedProject = {...activeProject};
-            updatedProject.monuments = [...updatedMonuments];
-            dispatch(apiActions.update_project(updatedProject));
-
-            // 3
-            set_monuments([...monuments, newMonument]);
-
-            set_showSpinner_CreateUpdateItem(false);
-        }))
-        .catch((error) => {
-            console.log("error: ", error);
-
-            let message = error.message + "\n" + error.response.data;
-
-            alert(message);
-
-            set_showSpinner_CreateUpdateItem(false);
-        })
-    }
-
+    };
     const deleteItem = (monument, index) => {
         // 1 - delete in database
         // 2 - delete in local component state
@@ -197,6 +121,7 @@ const P02_C08_MANAGE_MONUMENTS = (props) => {
             document.getElementById('substantiation').value = item.substantiation;
         }
 
+        set_createMode(false);
         set_updateMode(true);
 
         set_selectedItem(item);
@@ -280,7 +205,7 @@ const P02_C08_MANAGE_MONUMENTS = (props) => {
         })
     }
 
-    return ( <div className='p02-c08-manage-monuments'>
+    return ( <div className='p02-c08-manage-monuments' inert={savingBatch ? '' : undefined}>
         <div className='p02-c08-background'></div>
         <ResizableWindow className='p02-c08-window'>
             <div className='p02-c08-nav-bar'>
@@ -294,8 +219,8 @@ const P02_C08_MANAGE_MONUMENTS = (props) => {
                     {userPermissions.findIndex(elem => elem.name === "all_permissions" || elem.name === "create_monument" ) !== -1 ? 
                     <img 
                         className='p02-c08-icons' 
-                        src={create_new} alt='' 
-                        onClick={() => set_createMode(!createMode)} 
+                        src={create_new} alt='New monuments'
+                        onClick={() => { set_updateMode(false); set_createMode(true); }}
                     /> :
                     <div></div>
                     }
@@ -376,7 +301,9 @@ const P02_C08_MANAGE_MONUMENTS = (props) => {
                     </tbody>
                 </table>
             </div>
-            <div className={createMode || updateMode ? 'p02-c08-win-footer' : 'p02-c08-win-footer-hidden'}>
+            {createMode && <MonumentForm onSave={createMonuments} saving={savingBatch}
+                onClose={() => set_createMode(false)} />}
+            <div className={updateMode ? 'p02-c08-win-footer' : 'p02-c08-win-footer-hidden'}>
                 <div className='p02-c08-footer-row1'>
                     <div className='p02-c08-row1-col1'>P/N</div>
                     <div className='p02-c08-row1-col2'>
@@ -478,8 +405,8 @@ const P02_C08_MANAGE_MONUMENTS = (props) => {
                         <input 
                             type='button' 
                             className='p02-c08-button' 
-                            value={updateMode ? 'Update' : 'Create'} 
-                            onClick={updateMode ? () => updateItem(selectedItem, selectedItemIndex) : createNewItem} 
+                            value='Update'
+                            onClick={() => updateItem(selectedItem, selectedItemIndex)}
                         />
                         }
                     </div>
@@ -487,8 +414,8 @@ const P02_C08_MANAGE_MONUMENTS = (props) => {
                         <input 
                             type='button' 
                             className='p02-c08-button' 
-                            value={updateMode ? 'Cancel' : 'Close'} 
-                            onClick={updateMode ? () => set_updateMode(false) : () => set_createMode(false)} 
+                            value='Cancel'
+                            onClick={() => set_updateMode(false)}
                         />
                     </div>
                 </div>

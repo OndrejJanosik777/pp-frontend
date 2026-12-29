@@ -37,14 +37,6 @@ const P02_C02_C01_TASK_TAG = (props) => {
     })
     const [menuPosition, setMenuPosition] = useState(null);
 
-    const showState = () => {
-        // console.log('props: ', props);
-        // console.log('offsetTask: ', offsetTask / 8);
-        // console.log('difference: ', difference);
-        // console.log('leftOffsetMilestone: ', leftOffsetMilestone);
-        // console.log('taskWidth: ', taskWidth);
-    }
-
     React.useLayoutEffect(() => {
         let taskDeadline = moment(props.task.task_deadline);
         let milestoneDeadline = moment(props.milestone_item.date);
@@ -220,7 +212,6 @@ const P02_C02_C01_TASK_TAG = (props) => {
     return ( <div 
                 style={ taskDisplayed ? TaskTag : TaskTagHidden }
                 className='p02-c05-c01-task-tag'
-                // onClick={() => showState()}
                 onContextMenu={task_contextMenuClicked}
                 onClick={props.mobile ? event => {
                     if (event.currentTarget.contains(event.target) && !event.target.closest('.p02-c05-c01-document-deadline')) {
@@ -286,9 +277,13 @@ const P02_C02_C01_TASK_TAG = (props) => {
                 </div>
                 {/* DOCUMENT DEADLINE -  */}
                 <div
-                    onClick={() => showState()}
                     className='p02-c05-c01-task-label'
-                    {...(!props.mobile && !taskIsMoving && props.taskDrag.source(props.task, props.milestone_item.id, props.project))}
+                    onContextMenu={event => {
+                        const selection = window.getSelection();
+                        if (selection && !selection.isCollapsed && event.currentTarget.contains(selection.anchorNode)) {
+                            event.stopPropagation();
+                        }
+                    }}
                     style={TaskLabel}
                     >
                         {task_label}

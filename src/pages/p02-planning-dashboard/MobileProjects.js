@@ -1,3 +1,5 @@
+import ProjectToggle from './ProjectToggle';
+import { dashboardRows } from './MilestoneFilter';
 import React from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import moment from 'moment';
@@ -5,12 +7,12 @@ import * as actions from '../../app/features/dashboardSlice';
 
 const date = value => value ? moment(value).format('D MMM YYYY') : 'No deadline';
 
-export default function MobileProjects({ projects }) {
+export default function MobileProjects({ projects, selectedTypes = [], collapsedIds = [], onToggle }) {
     const dispatch = useDispatch();
     const loading = useSelector(state => state.dashboard.spinnerFetchingProjects);
     const canEdit = useSelector(state => state.api.userProfile.groups.some(group =>
         ['edit_milestone_item', 'all_permissions'].includes(group.name)));
-    const shown = projects.filter(project => project.displayed);
+    const shown = dashboardRows(projects, selectedTypes);
 
     function open(project, action, milestone = {}, task = {}) {
         dispatch(actions.set_activeProject(project));
@@ -20,13 +22,15 @@ export default function MobileProjects({ projects }) {
     }
 
     return <div className="mobile-projects">
-        {!shown.length && <p>{loading ? 'Loading projects…' : 'Select Projects to choose which projects to display.'}</p>}
-        {shown.map(project => {
+        {!shown.length && <p>{loading ? 'Loading projects…' : selectedTypes.length ? 'No matching milestones. Choose Show all in the milestone filter.' : 'Select Projects to choose which projects to display.'}</p>}
+        {shown.map(({ project, milestones }) => {
+            const collapsed = collapsedIds.includes(project.id);
             const tasks = project.milestone_items.flatMap(item => item.tasks);
             const done = tasks.filter(task => task.task_status_percentage === 100).length;
             return <article key={project.id} className="mobile-card">
-                <div className="mobile-line"><strong>{project.number}</strong><span>{done} / {tasks.length} tasks done</span></div>
+                <div className="mobile-line"><ProjectToggle mobile project={project} collapsed={collapsed} onToggle={onToggle} /><span>{done} / {tasks.length} tasks done</span></div>
                 <h2>{project.name || project.short_name}</h2>
+                {!collapsed && <>
                 <progress value={done} max={tasks.length || 1} aria-label="Completed tasks" />
                 <div className="project-links">
                     <button onClick={() => open(project, actions.set_showModal_manageProjectTasks)}>Tasks</button>
@@ -34,7 +38,7 @@ export default function MobileProjects({ projects }) {
                     <button onClick={() => open(project, actions.set_showModal_manageMonuments)}>Monuments</button>
                     <button onClick={() => open(project, actions.set_showModal_manageMilestones)}>Milestones</button>
                 </div>
-                {project.milestone_items.map(item => <details key={item.id}>
+                {milestones.map(item => <details key={item.id}>
                     <summary>
                         <span>{item.milestone_item_type.short_name} · {item.name || item.milestone_item_type.name}</span>
                         <time>{date(item.date)}</time>
@@ -58,6 +62,7 @@ export default function MobileProjects({ projects }) {
                         </button>}
                     </div>)}
                 </details>)}
+                </>}
             </article>;
         })}
     </div>;

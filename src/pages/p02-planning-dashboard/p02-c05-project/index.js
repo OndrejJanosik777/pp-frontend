@@ -1,3 +1,4 @@
+import ProjectToggle from '../ProjectToggle';
 import React, { Component } from 'react';
 import { useState, useEffect, useRef } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
@@ -196,10 +197,12 @@ const P02_C05_PROJECT = (props) => {
         });
     }
 
+    const milestones = props.visibleMilestones ?? props.project.milestone_items;
+    const visibleTasks = milestones.reduce((sum, item) => sum + item.tasks.length, 0);
     const middleStyle = {
         display: 'flex',
         flexDirection: 'column',
-        height: `${props.project.milestone_items.length * 35 + 10 * totalTasks}px`,
+        height: `${milestones.length * 35 + 10 * visibleTasks}px`,
         minHeight: '100%',
         borderWidth: '1px',
         borderColor: 'black',
@@ -274,10 +277,10 @@ const P02_C05_PROJECT = (props) => {
     }
 
     return ( <div className='p02-c05-project' id={`#${props.project.id} : ${props.project.number}`}>
-        <div className='p02-c05-left-container' style={style_leftContainer}>
-            <div style={{ borderBottom: "1px solid gray", width: "100%", textAlign: "center", fontWeight: "bold" }} onClick={(e) => showState(e)}>
-                {`#${props.project.id} : ${props.project.number}`}
-            </div>
+        <div className={props.collapsed ? 'project-summary' : 'p02-c05-left-container'}
+            style={props.collapsed ? undefined : style_leftContainer}>
+            <ProjectToggle project={props.project} collapsed={props.collapsed} onToggle={props.onToggle} />
+            {!props.collapsed && <>
             <div style={{ textAlign: "center", width: "100%", paddingTop: "0.2rem"}}>
                 {props.project.name}
             </div>
@@ -389,10 +392,11 @@ const P02_C05_PROJECT = (props) => {
                     {`${completedTasks}/${totalTasks}`}
                 </div>
             </div>
+            </>}
         </div>
-        <div style={middleStyle} className="p02-timeline-pan" {...pan}>
+        {!props.collapsed && <div style={middleStyle} className="p02-timeline-pan" {...pan}>
             { 
-            props.project.milestone_items.map((milestone_item, index) => {
+            milestones.map((milestone_item, index) => {
                 // console.log('drawing milestone items: ', index)
  
                 return < P02_C05_C01_MILESTONE_TAG
@@ -416,7 +420,7 @@ const P02_C05_PROJECT = (props) => {
             }
             <div style={todayColumn}>TODAY</div>
             {getDaysMarkers()}
-        </div>
+        </div>}
     </div> );
 }
  

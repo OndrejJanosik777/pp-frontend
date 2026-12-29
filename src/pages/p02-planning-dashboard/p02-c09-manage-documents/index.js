@@ -1,3 +1,4 @@
+import DocumentBatchForm from './DocumentBatchForm';
 import ColumnHeaders from '../../../components/ColumnHeaders';
 import ResizableWindow from '../../../components/ResizableWindow';
 import React, { Component } from 'react';
@@ -103,7 +104,7 @@ const P02_C09_MANAGE_DOCUMENTS = (props) => {
     const [display_rejected_documents, set_display_rejected_documents] = useState(false);
 
     useEffect(() => {
-        set_documents_reduxStateFormat([...activeProject.documents]);
+        set_documents_reduxStateFormat([...(activeProject.documents ?? [])]);
 
         set_monuments(() => {
             let monuments = [];
@@ -152,6 +153,43 @@ const P02_C09_MANAGE_DOCUMENTS = (props) => {
 
         set_monuments([...updatedMonuments]);
     }
+
+    const [batchMode, setBatchMode] = useState(false);
+    const [savingBatch, setSavingBatch] = useState(false);
+    const currentProject = useSelector(state => state.api.projects.find(project => project.id === activeProject.id));
+    const saveBatch = async items => {
+        setSavingBatch(true);
+        try {
+            const { data } = await axios({
+                method: 'post',
+                url: baseUrl + '/company/certification-documents/batch/',
+                headers: { Authorization: token },
+                data: { project: activeProject.id, items }
+            });
+            const additions = data.map(doc => ({
+                document_id: doc.id, document_number: doc.number, document_name: doc.name,
+                document_revision: doc.revision, document_comment: doc.comment,
+                document_acceptance_status: doc.acceptance_status,
+                document_last_status_update: doc.last_status_update,
+                document_deadline: doc.deadline, document_deadline_second: doc.deadline_second,
+                document_sended_on: doc.sended_on, document_monuments: doc.monuments,
+                document_author_username: null, document_cmit_short_name: null,
+                document_cmi_deadline: null, document_status: null
+            }));
+            const project = currentProject ?? activeProject;
+            const documents = [...(project.documents ?? []), ...data.map(doc => ({
+                id: doc.id, acceptance_status: doc.acceptance_status, project_id: project.id
+            }))];
+            const updated = { ...project, documents };
+            dispatch(apiActions.update_project(updated));
+            dispatch(dashboardActions.set_activeProject(updated));
+            set_documents_reduxStateFormat(documents);
+            set_documents_localStateFormat(previous => [...previous, ...additions]);
+            setBatchMode(false);
+        } finally {
+            setSavingBatch(false);
+        }
+    };
 
     const createNewItem = () => {
         if (updateTask) {
@@ -457,7 +495,7 @@ const P02_C09_MANAGE_DOCUMENTS = (props) => {
                     new_document_cmit_short_names.push(item.document_cmit_short_name);
                 }
 
-                if (activeTask.document_id === item.document_id) {
+                if (activeTask?.document_id === item.document_id) {
                     switchToUpdateMode(item, index);
                 }
             })
@@ -920,17 +958,19 @@ const P02_C09_MANAGE_DOCUMENTS = (props) => {
         set_documents_localStateFormat([...documents_localStateFormat]);
     }
 
-    return ( <div className='p02-c09-manage-documents'>
+    return ( <div className='p02-c09-manage-documents' inert={savingBatch ? '' : undefined}>
         <div className='p02-c09-background'></div>
         <ResizableWindow className='p02-c09-window'>
             <div className='p02-c09-nav-bar'>
                 <div className='p02-c09-nav-bar-left'>
                     { userPermissions.findIndex(elem => elem.name === "all_permissions" || elem.name === "create_document" ) !== -1 ?
-                        <img 
-                            className='p02-c09-icons' 
-                            src={create_new} alt='' 
-                            onClick={() => set_createMode(!createMode)} 
-                        /> :
+                        <>
+                        <img className='p02-c09-icons' src={create_new} alt='New document'
+                            onClick={() => { if (!batchMode) set_createMode(!createMode); }} />
+                        <button type="button" className="document-batch-open"
+                            disabled={showSpinner_FetchingDocuments || showSpinner_CreateUpdateItem || batchMode}
+                            onClick={() => setBatchMode(true)}>Create multiple</button>
+                    </> :
                         <div></div>
                     }
                     <div className={
@@ -970,7 +1010,7 @@ const P02_C09_MANAGE_DOCUMENTS = (props) => {
                     />
                 </div>
             </div>
-            <div className='p02-c09-content window-body'>
+            <div className='p02-c09-content window-body' inert={batchMode ? '' : undefined}>
                 <table>
                     <thead>
                         <ColumnHeaders ready={!showSpinner_FetchingDocuments} labels={["id", "name", "number", "revision", "deadline 1", "deadline 2", "sent on", "document status", "last update", "comment", "author", "milestone", "milestone deadline", "task status", "actions"]}>
@@ -1185,7 +1225,7 @@ const P02_C09_MANAGE_DOCUMENTS = (props) => {
                                     <td>{document.document_author_username}</td>
                                     <td>{document.document_cmit_short_name}</td>
                                     <td>{document.document_cmi_deadline != null ? moment(document.document_cmi_deadline).format("DD-MMM-YYYY") : ''}</td>
-                                    <td>{`${document.document_status}%`}</td>
+                                    <td>{document.document_status == null ? '' : document.document_status + '%'}</td>
                                     <td>
                                         { userPermissions.findIndex(elem => elem.name === "all_permissions" || elem.name === "edit_document" ) !== -1 ? 
                                             <img 
@@ -1216,7 +1256,9 @@ const P02_C09_MANAGE_DOCUMENTS = (props) => {
                     </tbody>
                 </table>
             </div>
-            <div className={createMode || updateMode ? 'p02-c09-win-footer' : 'p02-c09-win-footer-hidden'}>
+            {batchMode && <DocumentBatchForm monuments={activeProject.monuments} saving={savingBatch}
+                onSave={saveBatch} onClose={() => setBatchMode(false)} />}
+            <div className={!batchMode && (createMode || updateMode) ? 'p02-c09-win-footer' : 'p02-c09-win-footer-hidden'}>
                 <div className='p02-c09-footer-row1' style={{ width: "100%", display: "flex", justifyContent: "center" }}>DOCUMENT DATA:</div>
                 <div className='p02-c09-footer-row1'>
                     <div className='p02-c09-row1-col1'>name</div>

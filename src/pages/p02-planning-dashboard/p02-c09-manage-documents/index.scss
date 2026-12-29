@@ -474,3 +474,43 @@
         }
     }
 }
+.p02-c09-window {
+    .document-batch-open {
+        font-size: 11px;
+        white-space: nowrap;
+        cursor: pointer;
+    }
+
+    .document-batch {
+        padding: 6px 10px 10px;
+        font-size: 12px;
+        border-top: 1px solid #aaa;
+        .document-batch-rows { overflow: auto; max-height: 32vh; }
+        table { width: 100%; border-spacing: 4px; }
+        th { position: sticky; top: 0; background: #f1f1f1; text-align: left; }
+        input, select, button { font: inherit; box-sizing: border-box; }
+        input:not([type=checkbox]), select, button { height: 24px; }
+        input[type=text], input[type=date], select { width: 100%; }
+        input[type=text] { min-width: 7rem; }
+        input[name$="-revision"] { min-width: 4rem; }
+        .document-batch-links {
+            background: white;
+            min-width: 140px;
+            max-height: 65px;
+            overflow: auto;
+            border: 1px solid #bbb;
+            label { display: block; white-space: nowrap; cursor: pointer; }
+        }
+        button { cursor: pointer; }
+        [role=alert] { color: #982d25; padding: 4px; }
+        .document-batch-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin: 6px 8px 0 4px;
+            span { margin-right: auto; }
+            button[type=submit] { background: #34536d; color: white; border: 0; padding: 0 12px; }
+        }
+    }
+}

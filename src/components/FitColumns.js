@@ -39,21 +39,30 @@ export function fittedWidths(header, groups) {
 export default function FitColumns({ onFit, ready = true }) {
     const dialog = React.useContext(FitWindowContext);
     const fitWindow = dialog?.fitWindow;
-    // Run once per opening, after the header refs and initial rows are mounted.
+    const button = React.useRef(null);
+    const previousRows = React.useRef(null);
+    // Count all sibling tables because some dialogs split the header and body.
     React.useEffect(() => {
-        if (ready && dialog?.autoFitPending.current) fit();
+        if (!ready || !dialog) return;
+        const container = button.current.closest('table').parentElement;
+        const rows = Array.from(container.children).reduce((count, child) =>
+            count + (child.tagName === 'TABLE' ? child.rows.length : 0), 0);
+        const added = previousRows.current !== null && rows > previousRows.current;
+        previousRows.current = rows;
+        if (dialog.autoFitPending.current) fit();
+        else if (added) fit(true);
     });
 
 
-    function fit() {
+    function fit(growOnly = false) {
         if (dialog) dialog.autoFitPending.current = false;
-        const widths = onFit();
-        if (fitWindow) fitWindow(widths.reduce((sum, width) => sum + width, 0));
+        const widths = onFit(growOnly);
+        if (fitWindow) fitWindow(widths.reduce((sum, width) => sum + width, 0), growOnly);
     }
 
-    return <button type="button" className="fit-all-columns"
+    return <button ref={button} type="button" className="fit-all-columns"
         aria-label="Fit all columns" title={fitWindow ? "Double-click to fit columns and window" : "Double-click to fit all columns to their contents"}
-        onDoubleClick={fit}
+        onDoubleClick={() => fit()}
         onKeyDown={event => {
             if (event.key === 'Enter' || event.key === ' ') {
                 event.preventDefault();

@@ -90,7 +90,8 @@ export default function ResizableWindow({ className, children }) {
         setSize(previous => width > previous.width ? { ...previous, width } : previous);
     }, [children]);
 
-    function fitWindow(tableWidth) {
+    function fitWindow(tableWidth, growOnly = false) {
+        if (growOnly && !autoWidth.current) return;
         const element = panel.current;
         const body = element.querySelector(':scope > .window-body');
         if (!body) return;
@@ -99,7 +100,7 @@ export default function ResizableWindow({ className, children }) {
         const controls = controlsWidth(element);
         autoWidth.current = true;
         const width = Math.ceil(Math.max(tableWidth + frame, controls));
-        setSize(previous => ({ ...previous, width }));
+        setSize(previous => growOnly && previous?.width >= width ? previous : { ...previous, width });
     }
 
     function start(event) {

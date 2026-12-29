@@ -158,3 +158,36 @@ test('reserves room for hidden editors and newly mounted controls, respecting ma
         rect.mockRestore();
     }
 });
+
+test('new rows grow columns across split tables and respect a manually sized dialog', () => {
+    const view = names => <ResizableWindow className="example-window">
+        <div className="window-body">
+            <table><thead><ColumnHeaders><th>Name</th><th>Details</th></ColumnHeaders></thead></table>
+            <table><tbody>{names.map(name =>
+                <tr key={name}><td>{name}</td><td>Info</td></tr>
+            )}</tbody></table>
+        </div>
+    </ResizableWindow>;
+    const rect = jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
+        return { width: this.tagName === 'TD' ? this.textContent.length * 30 : 80, height: 400 };
+    });
+    try {
+        const { rerender } = render(view([]));
+        const panel = screen.getByRole('dialog');
+        const tracks = () => panel.querySelector('.window-body').style.getPropertyValue('--list-tracks');
+        rerender(view(['Alpha']));
+        expect(tracks()).toBe('152px 122px');
+        expect(panel.style.width).toBe('274px');
+        fireEvent.keyDown(screen.getByRole('separator', { name: 'Resize Details' }), { key: 'ArrowRight' });
+        fireEvent.keyDown(screen.getByRole('button', { name: 'Resize window' }), { key: 'ArrowRight' });
+        const manualWidth = panel.style.width;
+        const details = screen.getByRole('separator', { name: 'Resize Details' });
+        fireEvent.keyDown(details, { key: 'ArrowLeft' });
+        fireEvent.keyDown(details, { key: 'ArrowLeft' });
+        rerender(view(['Alpha', 'Longer name', 'Beta']));
+        expect(tracks()).toBe('332px 112px');
+        expect(panel.style.width).toBe(manualWidth);
+    } finally {
+        rect.mockRestore();
+    }
+});

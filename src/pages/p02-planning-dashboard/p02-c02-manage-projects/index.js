@@ -31,7 +31,23 @@ const P02_C02_MANAGE_PROJECTS = (props) => {
     const [createMode, set_createMode] = useState(false);
     const [selectedItem, set_selectedItem] = useState();
     const [employees, set_employees] = useState([]);
-    // const [userPermissions, set_userPermissions] = useState([...props.userPermissions])
+    const [logoPreview, setLogoPreview] = useState(null);
+
+    useEffect(() => {
+        if (!createMode) setLogoPreview(null);
+        return () => {
+            if (logoPreview) URL.revokeObjectURL(logoPreview);
+        };
+    }, [createMode, logoPreview]);
+
+    const previewLogo = event => {
+        const file = event.target.files[0];
+        setLogoPreview(file ? URL.createObjectURL(file) : null);
+    };
+
+    const logoSrc = createMode ? logoPreview : selectedItem?.logo_2
+        ? `https://res.cloudinary.com/dpdthtsnm/${selectedItem.logo_2}`
+        : null;
     
     useEffect(() => {
         // fetch employee data for drop down menu
@@ -245,6 +261,7 @@ const P02_C02_MANAGE_PROJECTS = (props) => {
     }
 
     const switchToUpdateMode = (item) => {
+        set_createMode(false);
         set_updateMode(true);
         set_selectedItem(item);
     }
@@ -409,6 +426,7 @@ const P02_C02_MANAGE_PROJECTS = (props) => {
                         src={create_new} 
                         alt='' 
                         onClick={() => {
+                                set_updateMode(false);
                                 set_selectedItem(undefined);
                                 set_createMode(!createMode);
                             }
@@ -489,6 +507,7 @@ const P02_C02_MANAGE_PROJECTS = (props) => {
             </div>
             {/* BOTTOM SECTION - FOR CREATE / EDIT */}
             <div className='create-edit-container'
+                key={updateMode ? selectedItem.id : createMode ? 'create' : 'closed'}
                 style={createMode || updateMode ? { width: '100%' } : { visibility: 'collapse', height: '0' }}>
                 <table>
                     <tr>
@@ -594,7 +613,7 @@ const P02_C02_MANAGE_PROJECTS = (props) => {
                                 })}
                             </select>
                         </td>
-                        <td><input className='p02-c02-textbox' type='file' id='logo' placeholder='...' /></td>
+                        <td><input className='p02-c02-textbox' type='file' id='logo' accept='image/*' onChange={createMode ? previewLogo : undefined} /></td>
                     </tr>
                     <tr>
                         <td className='label-01'>short name</td>
@@ -626,11 +645,9 @@ const P02_C02_MANAGE_PROJECTS = (props) => {
                         </td>
                         <td></td>
                         <td></td>
-                        <td className='logo'><img 
-                            src={selectedItem === undefined ? "" : `https://res.cloudinary.com/dpdthtsnm/${selectedItem.logo_2}`} 
-                            alt='' 
-                            style={{height: '17px'}} 
-                        ></img></td>
+                        <td className='logo'>
+                            {logoSrc && <img src={logoSrc} alt='Project logo' style={{height: '17px'}} />}
+                        </td>
                     </tr>
                 </table>
                 <div style={{ height: '10px', width: '100%', borderBottom: '1px solid grey' }}></div>

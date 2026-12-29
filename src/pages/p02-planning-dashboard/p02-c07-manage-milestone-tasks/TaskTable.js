@@ -24,16 +24,20 @@ export default function TaskTable({ children }) {
     const [widths, setWidths] = useState(() => columns.map(column => column.width));
     const drag = useRef(null);
     const commentHeader = useRef(null);
+    const manual = useRef(new Set());
 
-    function fitAll() {
+    function fitAll(growOnly) {
         const header = commentHeader.current.parentElement;
         const measured = fittedWidths(header, groups.map(([, fields]) => fields.length));
-        const fitted = measured.map((width, i) => Math.max(width, columns[i].min));
+        if (!growOnly) manual.current.clear();
+        const fitted = measured.map((width, i) => manual.current.has(i)
+            ? widths[i] : Math.max(width, columns[i].min, growOnly ? widths[i] ?? 0 : 0));
         setWidths(fitted);
         return fitted;
     }
 
     function resize(index, width) {
+        manual.current.add(index);
         // Keep the divider under the pointer when a later column grows.
         const freezeComment = index > flexible && widths[flexible] === null && width !== columns[index].width;
         const commentWidth = freezeComment ? commentHeader.current.getBoundingClientRect().width : null;
@@ -84,7 +88,10 @@ export default function TaskTable({ children }) {
                         title="Drag to resize. Double-click to reset."
                         onPointerDown={event => start(event, i)} onPointerMove={move}
                         onPointerUp={stop} onPointerCancel={stop} onLostPointerCapture={stop}
-                        onDoubleClick={() => resize(i, column.width)}
+                        onDoubleClick={() => {
+                            resize(i, column.width);
+                            manual.current.delete(i);
+                        }}
                         onKeyDown={event => {
                             if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
                             event.preventDefault();

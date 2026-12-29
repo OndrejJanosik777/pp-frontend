@@ -1,0 +1,41 @@
+.p02-dashboard .project-toggle {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    padding: 4px 7px;
+    background: transparent;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    &:hover { background: #e0ecf3; }
+    &:focus-visible { outline: 2px solid #34536d; outline-offset: -2px; }
+    .project-chevron {
+        flex: none;
+        width: 6px;
+        height: 6px;
+        border: solid #34536d;
+        border-width: 0 2px 2px 0;
+        transform: rotate(-45deg);
+    }
+    &[aria-expanded=true] .project-chevron { transform: translateY(-2px) rotate(45deg); }
+    strong, .project-summary-name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    strong { flex-shrink: 0; max-width: 85%; }
+}
+.p02-dashboard .p02-c05-project .project-toggle {
+    width: 100%;
+    border-bottom: 1px solid gray;
+}
+.p02-dashboard .p02-c05-project .project-summary {
+    grid-column: 1 / -1;
+    min-width: 0;
+    background: #edf3f6;
+    color: #34536d;
+    .project-toggle { min-height: 30px; }
+}
+.p02-dashboard .mobile-line .project-toggle { min-height: 36px; }

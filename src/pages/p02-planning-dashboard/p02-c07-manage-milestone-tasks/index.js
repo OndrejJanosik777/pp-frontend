@@ -1,3 +1,4 @@
+import TaskBatchForm from './TaskBatchForm';
 import ResizableWindow from '../../../components/ResizableWindow';
 import TaskTable from './TaskTable';
 import React, { Component } from 'react';
@@ -77,6 +78,46 @@ const P02_C07_MANAGE_MILESTONE_TASKS = (props) => {
             document.getElementById('update_mode_task_deadline').value = selectedItem.task_deadline;
         }
     }, []);
+
+    const [batchMode, setBatchMode] = useState(false);
+    const [savingBatch, setSavingBatch] = useState(false);
+    const saveBatch = async items => {
+        setSavingBatch(true);
+        try {
+            const { data } = await axios({
+                method: 'post',
+                url: baseUrl + '/company/tasks/batch/',
+                headers: { Authorization: token },
+                data: { project: activeProject.id, items }
+            });
+            const additions = data.filter(row => row.milestone_item === activeMilestone.id).map(row => {
+                const doc = certificationDocumentsNoTask.find(item => item.id === row.certification_document);
+                return {
+                    task_id: row.id, task_type_id: row.task_type,
+                    task_type_name: taskTypes.find(type => type.id === row.task_type)?.name,
+                    task_employee_id: row.employee,
+                    task_employee_initials: employees.find(item => item.id === row.employee)?.employee_initials ?? null,
+                    task_comment: row.comment, task_deadline: row.task_deadline,
+                    task_estimated_hours: row.estimated_hours, task_booked_hours: row.booked_hours,
+                    task_status_percentage: row.status, milestone_deadline: activeMilestone.date,
+                    milestone_short_name: activeMilestone.milestone_item_type.short_name,
+                    document_id: row.certification_document, document_number: doc?.number ?? null,
+                    document_name: doc?.name ?? null, document_revision: doc?.revision ?? null,
+                    document_deadline: doc?.deadline ?? null, document_acceptance_status: doc?.acceptance_status ?? null,
+                    document_last_status_update: doc?.last_status_update ?? null
+                };
+            });
+            const updated = [...tasks, ...additions].sort((a, b) => moment(a.task_deadline) - moment(b.task_deadline));
+            set_tasks(updated);
+            dispatch(dashboardActions.set_activeMilestone({ ...activeMilestone, tasks: updated }));
+            const used = new Set(data.map(row => row.certification_document));
+            set_certificationDocumentsNoTask(previous => previous.filter(doc => !used.has(doc.id)));
+            setBatchMode(false);
+            dispatch(apiActions.fetch_projects());
+        } finally {
+            setSavingBatch(false);
+        }
+    };
 
     const createNewItem = () => {
         // 1 - create in backend
@@ -275,8 +316,6 @@ const P02_C07_MANAGE_MILESTONE_TASKS = (props) => {
         document.getElementById('update_mode_estimated_hours').value = item.task_estimated_hours;
         document.getElementById('update_mode_booked_hours').value = item.task_booked_hours;
         document.getElementById('update_mode_comment').value = item.task_comment;
-        document.getElementById('update_mode_task_deadline').value = selectedItem.task_deadline;
-
         set_updateMode(true);
         set_selectedItem(item);
     }
@@ -377,7 +416,7 @@ const P02_C07_MANAGE_MILESTONE_TASKS = (props) => {
         })
     }
 
-    return (<div className='P02_C07_MANAGE_MILESTONE_TASKS'>
+    return (<div className='P02_C07_MANAGE_MILESTONE_TASKS' inert={savingBatch ? '' : undefined}>
         <div className='P02_C07_MANAGE_MILESTONE_TASKS-background'></div>
         <ResizableWindow className='P02_C07_MANAGE_MILESTONE_TASKS-window'>
             <div className='P02_C07_MANAGE_MILESTONE_TASKS-nav-bar'>
@@ -389,11 +428,14 @@ const P02_C07_MANAGE_MILESTONE_TASKS = (props) => {
                         onClick={showState}
                     /> */}
                     { userPermissions.findIndex(elem => elem.name === "all_permissions" || elem.name === "create_task" ) !== -1 ?
-                        <img 
-                            className='P02_C07_MANAGE_MILESTONE_TASKS-icons' 
-                            src={create_new} alt='' 
-                            onClick={() => set_createMode(!createMode)} 
-                        /> : 
+                        <>
+                            <input type="image" className="P02_C07_MANAGE_MILESTONE_TASKS-icons"
+                                src={create_new} alt="New task" disabled={batchMode}
+                                onClick={() => set_createMode(!createMode)} />
+                            <button type="button" className="task-batch-open"
+                                disabled={batchMode || showSpinner_CreateUpdateItem}
+                                onClick={() => setBatchMode(true)}>Create multiple</button>
+                        </> :
                         <div></div>
                     }
                 </div>
@@ -425,7 +467,7 @@ const P02_C07_MANAGE_MILESTONE_TASKS = (props) => {
                     />
                 </div>
             </div>
-            <div className='P02_C07_MANAGE_MILESTONE_TASKS-content window-body'>
+            <div className='P02_C07_MANAGE_MILESTONE_TASKS-content window-body' inert={batchMode ? '' : undefined}>
                 <TaskTable>
                         {/* TODO:  */}
                         {tasks.map((task, index) => {
@@ -480,7 +522,11 @@ const P02_C07_MANAGE_MILESTONE_TASKS = (props) => {
                 </TaskTable>
             </div>
             {/* CREATE MODE */}
-            <div className={createMode ? 'P02_C07_MANAGE_MILESTONE_TASKS-win-footer' : 'P02_C07_MANAGE_MILESTONE_TASKS-win-footer-hidden'}>
+            {batchMode && <TaskBatchForm types={taskTypes} employees={employees}
+                milestones={activeProject.milestone_items} active={activeMilestone}
+                documents={certificationDocumentsNoTask} onSave={saveBatch} saving={savingBatch}
+                onClose={() => setBatchMode(false)} />}
+            <div className={!batchMode && createMode ? 'P02_C07_MANAGE_MILESTONE_TASKS-win-footer' : 'P02_C07_MANAGE_MILESTONE_TASKS-win-footer-hidden'}>
                 <div>
                     {
                         <table style={{ width: '100%' }}>
@@ -678,7 +724,7 @@ const P02_C07_MANAGE_MILESTONE_TASKS = (props) => {
                 </div>
             </div>
             {/* UPDATE MODE */}
-            <div className={updateMode ? 'P02_C07_MANAGE_MILESTONE_TASKS-win-footer' : 'P02_C07_MANAGE_MILESTONE_TASKS-win-footer-hidden'}>
+            <div className={!batchMode && updateMode ? 'P02_C07_MANAGE_MILESTONE_TASKS-win-footer' : 'P02_C07_MANAGE_MILESTONE_TASKS-win-footer-hidden'}>
                 <div>
                     {
                         <table style={{ width: '100%' }}>

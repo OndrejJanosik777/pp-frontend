@@ -1,3 +1,4 @@
+import MilestoneBatchForm from './MilestoneBatchForm';
 import ColumnHeaders from '../../../components/ColumnHeaders';
 import ResizableWindow from '../../../components/ResizableWindow';
 import React, { Component } from 'react';
@@ -20,6 +21,14 @@ import * as dashboardActions from '../../../app/features/dashboardSlice';
 // styles
 import './index.scss';
  
+const toLocalMilestone = item => ({
+    milestone_id: item.id,
+    milestone_type: item.milestone_item_type,
+    milestone_name: item.name,
+    milestone_date: item.date,
+    milestone_comment: item.comment
+});
+
 const P02_C06_MANAGE_MILESTONES = (props) => {
     const dispatch = useDispatch();
 
@@ -72,23 +81,8 @@ const P02_C06_MANAGE_MILESTONES = (props) => {
         set_milestones_reduxFormat([...activeProject.milestone_items]);
 
         //
-        let extractedMilestones = [];
-
-        activeProject.milestone_items.map((item) => {
-            let newMilestone = {
-                milestone_id: item.id,
-                milestone_type: {...item.milestone_item_type},
-                milestone_name: item.name,
-                milestone_date: item.date,
-                milestone_comment: item.comment
-            };
-
-            extractedMilestones.push({...newMilestone});
-        })
-
-        console.log('updatedMilestones: ', extractedMilestones);
-
-        set_milestones_localStateFormat([...extractedMilestones]);
+        const extractedMilestones = activeProject.milestone_items.map(toLocalMilestone);
+        set_milestones_localStateFormat(extractedMilestones);
         const selected = extractedMilestones.find(item => item.milestone_id === editingMilestoneId);
         if (selected) switchToUpdateMode(selected);
     }, []);
@@ -98,6 +92,62 @@ const P02_C06_MANAGE_MILESTONES = (props) => {
         console.log('milestone_localStateFormat: ', milestones_localStateFormat);
         console.log('activeProject: ', activeProject);
     }
+
+    const [addingStandards, setAddingStandards] = useState(false);
+    const canCreate = userPermissions.some(group =>
+        ['all_permissions', 'create_milestone_item'].includes(group.name));
+
+    const mergeMilestones = data => {
+        const known = new Set(milestones_reduxFormat.map(item => item.id));
+        const additions = data.filter(item => !known.has(item.id)).map(item => ({
+            ...item, color: item.milestone_item_type.color
+        }));
+        if (!additions.length) {
+            alert('All standard milestones already exist.');
+            return;
+        }
+        const items = [...milestones_reduxFormat, ...additions].sort((a, b) => moment(a.date) - moment(b.date));
+        set_milestones_reduxFormat(items);
+        set_milestones_localStateFormat(items.map(toLocalMilestone));
+        const updated = { ...activeProject, milestone_items: items };
+        dispatch(apiActions.update_project(updated));
+        dispatch(dashboardActions.set_activeProject(updated));
+    };
+
+    const [batchMode, setBatchMode] = useState(false);
+    const [savingBatch, setSavingBatch] = useState(false);
+    const saveBatch = async items => {
+        setSavingBatch(true);
+        try {
+            const { data } = await axios({
+                method: 'post',
+                url: baseUrl + '/company/milestone-items/batch/',
+                headers: { Authorization: token },
+                data: { project: activeProject.id, items }
+            });
+            mergeMilestones(data);
+            setBatchMode(false);
+        } finally {
+            setSavingBatch(false);
+        }
+    };
+
+    const addStandards = async () => {
+        setAddingStandards(true);
+        try {
+            const { data } = await axios({
+                method: 'post',
+                url: baseUrl + '/company/milestone-items/standard/',
+                headers: { Authorization: token },
+                data: { project: activeProject.id, date: moment().format('YYYY-MM-DD') }
+            });
+            mergeMilestones(data);
+        } catch (error) {
+            alert(error.response?.data?.detail || 'Could not add standard milestones.');
+        } finally {
+            setAddingStandards(false);
+        }
+    };
 
     const createNewItem = () => {
         // 1 - create new item in database
@@ -351,7 +401,7 @@ const P02_C06_MANAGE_MILESTONES = (props) => {
         })
     }
 
-    return ( <div className='p02-c06-manage-milestones'>
+    return ( <div className='p02-c06-manage-milestones' aria-busy={addingStandards || savingBatch} inert={addingStandards || savingBatch ? '' : undefined}>
         <div className='p02-c06-background'></div>
         <ResizableWindow className='p02-c06-window'>
             <div className='p02-c06-nav-bar'>
@@ -362,14 +412,13 @@ const P02_C06_MANAGE_MILESTONES = (props) => {
                         alt=''
                         onClick={showState}
                     /> */}
-                    {  userPermissions.findIndex(elem => elem.name === "all_permissions" || elem.name === "create_milestone_item" ) !== -1 ?
-                        <img 
-                            className='p02-c06-icons' 
-                            src={create_new} alt='' 
-                            onClick={() => set_createMode(!createMode)} 
-                        /> :
-                        <div></div>
-                    }
+                    {canCreate && <>
+                        <input type="image" className="p02-c06-icons" src={create_new} alt="New milestone"
+                            disabled={batchMode} onClick={() => set_createMode(!createMode)} />
+                        <button type="button" className="milestone-batch-open"
+                            disabled={batchMode || showSpinner_CreateUpdateItem || addingStandards}
+                            onClick={() => setBatchMode(true)}>Create multiple</button>
+                    </>}
                 </div>
                 <div className='p02-c06-nav-bar-right'>
                     <div className='p02-c06-textbox-container'>
@@ -380,7 +429,10 @@ const P02_C06_MANAGE_MILESTONES = (props) => {
                         />
                         <img className='p02-c06-img' src={magnifier} alt='' />
                     </div>
-                    <img className='p02-c06-icons' src={edit_panels} alt='' />
+                    {canCreate && <input type="image" className="p02-c06-icons" src={edit_panels}
+                        alt="Add standard milestones" title="Add missing standard milestones with today's date"
+                        disabled={batchMode || addingStandards || showSpinner_CreateUpdateItem}
+                        onClick={addStandards} />}
                     <img 
                         className='p02-c06-icons' 
                         src={questionmark_blue} 
@@ -395,7 +447,7 @@ const P02_C06_MANAGE_MILESTONES = (props) => {
                     />
                 </div>
             </div>
-            <div className='p02-c06-content window-body'>
+            <div className='p02-c06-content window-body' inert={batchMode ? '' : undefined}>
                 <table>
                     <thead>
                         <ColumnHeaders ready={milestones_localStateFormat[0]?.milestone_id !== null}>
@@ -441,7 +493,9 @@ const P02_C06_MANAGE_MILESTONES = (props) => {
                     </tbody>
                 </table>
             </div>
-            <div className={createMode || updateMode ? 'p02-c06-win-footer' : 'p02-c06-win-footer-hidden'}>
+            {batchMode && <MilestoneBatchForm types={milestoneTypes} onSave={saveBatch}
+                saving={savingBatch} onClose={() => setBatchMode(false)} />}
+            <div className={!batchMode && (createMode || updateMode) ? 'p02-c06-win-footer' : 'p02-c06-win-footer-hidden'}>
                 <div className='p02-c06-footer-row1'>
                     <div className='p02-c06-row1-col1'>name</div>
                     <div className='p02-c06-row1-col2'>
