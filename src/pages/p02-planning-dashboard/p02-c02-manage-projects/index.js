@@ -1,3 +1,4 @@
+import ProjectViews from './ProjectViews';
 import ColumnHeaders from '../../../components/ColumnHeaders';
 import ResizableWindow from '../../../components/ResizableWindow';
 import React, { Component } from 'react';
@@ -63,39 +64,32 @@ const P02_C02_MANAGE_PROJECTS = (props) => {
         console.log('selectedItem: ', selectedItem);
     }
 
-    const checkboxChanged = (item) => {
-        // let updatedItem = { ...item };
+    const [visibilityBusy, setVisibilityBusy] = useState(false);
+    const refreshing = useSelector(state => state.dashboard?.spinnerFetchingProjects);
+    const locked = visibilityBusy || refreshing || showSpinner_CreateUpdateProject;
 
-        // updatedItem.displayed = !updatedItem.displayed;
+    const refreshProjects = async () => {
+        dispatch(dashboardActions.set_spinnerFetchingProjects(true));
+        const refreshed = await dispatch(apiActions.fetch_projects());
+        if (refreshed === false) alert('Visibility saved. Refresh Projects to reload the dashboard.');
+    };
 
-        // dispatch(apiActions.update_project(updatedItem));
-
-        axios({
-            method: 'post',
-            url: baseUrl + `/company/update-project-visibility/`,
-            headers: {
-                "Authorization": token
-            },
-            data: {
-                project_id: item.id
-            }
-        })
-        .then((response => {
-            // console.log("projects updated sucessfully");
-            dispatch(dashboardActions.set_spinnerFetchingProjects(true));
-            dispatch(apiActions.fetch_projects());
-        }))
-        .catch((error) => {
-            console.log("error: ", error);
-
-            let message = error.message + "\n" + error.response.data;
-
-            alert(message);
-
-            // dispatch(apiActions.update_projects(originalItems));
-        })
-    }
-
+    const checkboxChanged = async item => {
+        setVisibilityBusy(true);
+        try {
+            await axios({
+                method: 'post',
+                url: baseUrl + '/company/update-project-visibility/',
+                headers: { Authorization: token },
+                data: { project_id: item.id }
+            });
+            await refreshProjects();
+        } catch (error) {
+            alert('Could not change project visibility.');
+        } finally {
+            setVisibilityBusy(false);
+        }
+    };
     const deleteItem = (item) => {
         let index = projects.findIndex(elem => elem.id === item.id)
         let originalItems = [...projects];
@@ -455,6 +449,8 @@ const P02_C02_MANAGE_PROJECTS = (props) => {
                     <input type='button' className='button-02' value={'X'} onClick={() => dispatch(dashboardActions.set_showModal_manageProjects(false))} />
                 </div>
             </div>
+            <ProjectViews baseUrl={baseUrl} token={token} projects={projects}
+                locked={locked} setBusy={setVisibilityBusy} refresh={refreshProjects} />
             {/* MIDDLE SECTION - TO DISPLAY ITEMS */}
             <div className='table-01-container window-body'>
                 <table >
@@ -478,7 +474,7 @@ const P02_C02_MANAGE_PROJECTS = (props) => {
                         {projects.map((item) => {
                             return <tr key={Math.random() * 100000}>
                                 <td>{item.id}</td>
-                                <td className='center'><input type='checkbox' checked={item.displayed} onChange={() => checkboxChanged(item)} /></td>
+                                <td className='center'><input type='checkbox' disabled={locked} checked={!!item.displayed} onChange={() => checkboxChanged(item)} /></td>
                                 <td>{item.name}</td>
                                 <td>{item.number}</td>
                                 <td className='logo'><img src={`https://res.cloudinary.com/dpdthtsnm/${item.logo_2}`} alt='' style={{height: '17px'}} ></img></td>

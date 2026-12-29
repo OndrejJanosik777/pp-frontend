@@ -218,3 +218,39 @@
         }
     }
 }
+.p02-c02-window .project-views {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 7px 10px;
+    border-bottom: 1px solid #cad5dc;
+    background: #f5f8fa;
+    color: #34536d;
+    font: 12px Helvetica, sans-serif;
+    flex: none;
+    max-height: 38%;
+    overflow: auto;
+    > div {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+        + div { margin-top: 6px; }
+    }
+    select, input, button {
+        box-sizing: border-box;
+        border: 1px solid #bccbd4;
+        border-radius: 3px;
+        height: 26px;
+        padding: 3px 7px;
+        font: inherit;
+        color: inherit;
+        background: white;
+    }
+    select, input { width: 185px; max-width: 100%; }
+    button:enabled { cursor: pointer; }
+    button:disabled { opacity: .5; }
+    button:enabled:hover { border-color: #34536d; }
+    > div:first-child button { background: #34536d; color: white; }
+    [role=status] { margin-left: auto; }
+    [role=alert] { color: #982d25; }
+}

@@ -98,10 +98,11 @@ const apiMiddleware = storeAPI => next => async action => {
   
           // dispatching action with payload to the store
           storeAPI.dispatch(apiActions.update_projects([...projects]));
+        } catch (error) {
+          console.error('Could not refresh projects', error);
+          return false;
+        } finally {
           storeAPI.dispatch(dashboardActions.set_spinnerFetchingProjects(false));
-        }
-        catch(error) {
-          console.log('error while fetching task types...', error);
         }
         break;
       case "api/fetch_Employees":
